@@ -140,6 +140,21 @@ button.icon { width: 40px; height: 40px; padding: 8px; line-height: 0; }
 button.icon svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 button.danger { background: none; border-color: var(--danger); color: var(--danger); }
 
+.exit-dialog {
+  width: min(100% - 32px, 380px);
+  padding: 22px;
+  border: 2px solid transparent;
+  border-radius: 18px;
+  background: linear-gradient(var(--surface), var(--surface)) padding-box, var(--plasma) border-box;
+  box-shadow: 0 0 40px var(--glow-pink), 0 0 80px var(--glow-blue);
+  color: var(--text);
+}
+
+.exit-dialog::backdrop { background: rgba(12, 10, 32, 0.7); backdrop-filter: blur(3px); }
+.exit-dialog h2 { margin: 0 0 6px; font-size: 1.3rem; }
+.exit-dialog p { margin: 0; color: var(--muted); }
+.exit-dialog form { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .stats {

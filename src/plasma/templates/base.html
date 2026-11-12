@@ -32,6 +32,14 @@
       </button>
     </form>
   </header>
+  <dialog class="exit-dialog" aria-labelledby="exit-dialog-title">
+    <h2 id="exit-dialog-title">Exit plasma?</h2>
+    <p>This stops plasma and closes the page. Your changes are saved.</p>
+    <form method="dialog">
+      <button value="cancel">Cancel</button>
+      <button class="primary" value="exit" autofocus>Exit</button>
+    </form>
+  </dialog>
   <main{% block main_class %}{% endblock %}>
     {% block content %}{% endblock %}
   </main>

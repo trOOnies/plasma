@@ -897,6 +897,12 @@ def test_exit_button_is_on_every_page(client):
     assert 'action="/exit"' in client.get("/help").text
 
 
+def test_exit_button_asks_for_confirmation_first(client):
+    page = client.get("/").text
+    assert '<dialog class="exit-dialog"' in page
+    assert 'value="exit"' in page and 'value="cancel"' in page
+
+
 @pytest.mark.parametrize("parent_pid, target", [(4321, 4321), (None, 1234)])
 def test_stop_server_signals_the_reloader_when_there_is_one(monkeypatch, parent_pid, target):
     calls = []
