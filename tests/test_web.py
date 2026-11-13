@@ -499,7 +499,9 @@ def test_nav_order_and_no_library_tab(client):
     nav = page.split("<nav>")[1].split("</nav>")[0]
     tabs = ["Series", "Movies", "Games", "Influencers", "Plans", "Platforms", "Duo", "Help"]
     assert re.findall(r">([^<]+)</a>", nav) == tabs
-    assert page.index("+ Series") < page.index("+ Movie") < page.index("+ Game")
+    menu = page.split('<div class="add-menu">')[1].split("</div>")[0]
+    assert re.findall(r">([^<]+)</a>", menu) == ["Series", "Movie", "Game"]
+    assert ">New</summary>" in page
 
 
 def test_home_shows_upcoming_and_just_released(client, conn):
@@ -864,6 +866,7 @@ def test_exit_says_goodbye_and_stops_the_server(client, monkeypatch):
     response = client.post("/exit")
     assert response.status_code == 200
     assert "Plasma has stopped" in response.text and "window.close()" in response.text
+    assert "<svg" in response.text and "<title>plasma</title>" in response.text  # logo is inline
     assert stopped == [True]
 
 
@@ -888,6 +891,8 @@ def test_stylesheet_link_changes_with_its_content(client, tmp_path, monkeypatch)
     static.mkdir()
     (static / "style.css").write_text("body {}")
     (static / "exit.js").write_text("")
+    (static / "menu.js").write_text("")
+    (static / "theme.js").write_text("")
     monkeypatch.setattr(web, "PACKAGE_DIR", tmp_path)
     assert link.search(client.get("/").text).group(1) != before
 
@@ -1474,3 +1479,37 @@ def test_streaming_platform_drops_a_release_year(client, conn):
     client.post(location, data={**form, "kind": "streaming"})
     platform = library.list_platforms(conn)[0]
     assert (platform["kind"], platform["release_year"]) == ("streaming", None)
+
+
+def test_theme_follows_the_system_until_one_is_picked(client):
+    page = client.get("/").text
+    assert "<html lang=\"en\">" in page
+    assert 'action="/theme"' in page and 'class="moon"' in page and 'class="sun"' in page
+    assert page.index('action="/theme"') < page.index(">New</summary>")
+
+
+def test_theme_toggle_saves_the_choice_on_every_page(client):
+    response = client.post(
+        "/theme", data={"theme": "light"}, headers={"referer": "http://testserver/help?x=1"},
+        follow_redirects=False,
+    )
+    assert response.status_code == 303 and response.headers["location"] == "/help?x=1"
+    assert '<html lang="en" data-theme="light">' in client.get("/").text
+    assert 'name="theme" value="dark"' in client.get("/help").text
+    client.post("/theme", data={"theme": "dark"})
+    assert '<html lang="en" data-theme="dark">' in client.get("/plans").text
+
+
+def test_theme_toggle_rejects_unknown_themes_and_other_sites(client):
+    assert client.post("/theme", data={"theme": "pink"}).status_code == 422
+    response = client.post(
+        "/theme", data={"theme": "dark"}, headers={"referer": "https://example.com//evil"},
+        follow_redirects=False,
+    )
+    assert response.headers["location"] == "/"
+
+
+def test_goodbye_page_uses_the_picked_theme(client, monkeypatch):
+    monkeypatch.setattr(web, "stop_server", lambda: None)
+    client.post("/theme", data={"theme": "light"})
+    assert '<html lang="en" data-theme="light">' in client.post("/exit").text

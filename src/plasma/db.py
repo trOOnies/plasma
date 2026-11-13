@@ -9,7 +9,7 @@ from plasma.models import PlatformKind, guess_platform_kind
 
 DEFAULT_PATH = Path("local/plasma.db")
 
-SCHEMA_VERSION = 11
+SCHEMA_VERSION = 12
 
 MULTIPLAYER_STATUS_COLUMN = """TEXT NOT NULL DEFAULT 'none'
         CHECK (multiplayer_status IN ('none', 'planned', 'watching', 'dropped'))"""
@@ -170,6 +170,12 @@ CREATE TABLE IF NOT EXISTS collage_items (
     video_provider TEXT CHECK (video_provider IN ('youtube', 'tiktok')),
     video_id TEXT,
     upload_id INTEGER REFERENCES uploads (id) ON DELETE CASCADE
+);
+
+-- App preferences chosen in the web UI, such as the color theme.
+CREATE TABLE IF NOT EXISTS settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS trimmed_seasons (

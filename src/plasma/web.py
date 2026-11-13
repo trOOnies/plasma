@@ -12,13 +12,14 @@ from datetime import date
 from math import ceil
 from pathlib import Path
 from typing import Annotated, Any
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 
 import uvicorn
 from fastapi import APIRouter, Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from markupsafe import Markup
 from pydantic import BeforeValidator, ValidationError
 from starlette.background import BackgroundTask
 from starlette.datastructures import UploadFile as StarletteUploadFile
@@ -80,6 +81,25 @@ def static_url(name: str) -> str:
 
 
 templates.env.globals["static_url"] = static_url
+
+THEMES = ("dark", "light")
+
+
+def saved_theme(conn: sqlite3.Connection) -> str | None:
+    """The theme picked with the header toggle, or None to follow the system setting."""
+    theme = library.get_setting(conn, "theme")
+    return theme if theme in THEMES else None
+
+
+def theme_context(request: Request) -> dict[str, Any]:
+    conn = connect(request.app.state.db_path)
+    try:
+        return {"theme": saved_theme(conn)}
+    finally:
+        conn.close()
+
+
+templates.context_processors.append(theme_context)
 
 router = APIRouter()
 
@@ -188,6 +208,15 @@ def require_plan(conn: sqlite3.Connection, plan_id: int) -> sqlite3.Row:
 
 def redirect(url: str) -> RedirectResponse:
     return RedirectResponse(url, status_code=303)
+
+
+def safe_back(referer: str | None) -> str:
+    """The path of the page a form was sent from, never a link to another site."""
+    if not referer:
+        return "/"
+    parts = urlsplit(referer)
+    path = parts.path if parts.path.startswith("/") and not parts.path.startswith("//") else "/"
+    return f"{path}?{parts.query}" if parts.query else path
 
 
 def page_numbers(page: int, last: int) -> list[int | None]:
@@ -1500,11 +1529,23 @@ def stop_server() -> None:
     os.kill(reloader.pid if reloader else os.getpid(), signal.SIGINT)
 
 
+@router.post("/theme")
+def set_theme(request: Request, conn: Conn, theme: Annotated[str, Form()]) -> Response:
+    if theme not in THEMES:
+        raise HTTPException(status_code=422)
+    with conn:
+        library.set_setting(conn, "theme", theme)
+    # Without JavaScript the form posts normally, so go back to the page it came from.
+    return redirect(safe_back(request.headers.get("referer")))
+
+
 @router.post("/exit", response_class=HTMLResponse)
 def exit_app(request: Request) -> Response:
     # Changes are committed as they are made, so there is nothing left to save here.
     task = BackgroundTask(stop_server)
-    return templates.TemplateResponse(request, "goodbye.html", background=task)
+    # The server is gone by the time the page would fetch /static, so the logo goes inline.
+    logo = Markup((PACKAGE_DIR / "static" / "plasma.svg").read_text(encoding="utf-8"))
+    return templates.TemplateResponse(request, "goodbye.html", {"logo": logo}, background=task)
 
 
 def create_app(db_path: Path | str | None = None, info_dir: Path = INFO_DIR) -> FastAPI:

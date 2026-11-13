@@ -994,6 +994,19 @@ def clear_duo_file(conn: sqlite3.Connection) -> None:
     conn.execute("DELETE FROM duo_file")
 
 
+def get_setting(conn: sqlite3.Connection, key: str) -> str | None:
+    row = conn.execute("SELECT value FROM settings WHERE key = ?", (key,)).fetchone()
+    return row["value"] if row else None
+
+
+def set_setting(conn: sqlite3.Connection, key: str, value: str) -> None:
+    conn.execute(
+        "INSERT INTO settings (key, value) VALUES (?, ?)"
+        " ON CONFLICT (key) DO UPDATE SET value = excluded.value",
+        (key, value),
+    )
+
+
 def planned_count(conn: sqlite3.Connection) -> int:
     return len(list_titles(conn, status=Status.PLANNED))
 

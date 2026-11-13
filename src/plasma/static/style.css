@@ -19,10 +19,14 @@
   --plasma-deep: linear-gradient(120deg, #2a5be0, #c9189a);
   --glow-blue: rgba(61, 123, 255, 0.16);
   --glow-pink: rgba(255, 79, 195, 0.13);
+  /* Which icon the theme toggle shows: the moon in dark mode, the sun in light mode. */
+  --moon: inline;
+  --sun: none;
 }
 
+/* Light colors, used when the header toggle picks light, or the system does and no theme was picked. */
 @media (prefers-color-scheme: light) {
-  :root {
+  :root:not([data-theme="dark"]) {
     --bg: #f6f4ff;
     --surface: #ffffff;
     --surface-raised: #ece8fb;
@@ -41,8 +45,37 @@
     --plasma: var(--plasma-deep);
     --glow-blue: rgba(61, 123, 255, 0.1);
     --glow-pink: rgba(255, 79, 195, 0.09);
+    color-scheme: light;
+    --moon: none;
+    --sun: inline;
   }
 }
+
+:root[data-theme="light"] {
+  --bg: #f6f4ff;
+  --surface: #ffffff;
+  --surface-raised: #ece8fb;
+  --border: #d5cdf0;
+  --text: #1c1740;
+  --muted: #5d5685;
+  --accent: #c0178f;
+  --accent-text: #ffffff;
+  --link: #1f5bd1;
+  --watching: #1f5bd1;
+  --completed: #0a6f66;
+  --dropped: #6a6290;
+  --planned: #6a3fc4;
+  --danger: #c01f4a;
+  --favorite: #c0178f;
+  --plasma: var(--plasma-deep);
+  --glow-blue: rgba(61, 123, 255, 0.1);
+  --glow-pink: rgba(255, 79, 195, 0.09);
+  color-scheme: light;
+  --moon: none;
+  --sun: inline;
+}
+
+:root[data-theme="dark"] { color-scheme: dark; }
 
 * { box-sizing: border-box; }
 
@@ -118,7 +151,38 @@ code { background: var(--surface-raised); padding: 1px 5px; border-radius: 4px; 
 .site-header nav { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .site-header nav a { color: var(--muted); text-decoration: none; }
 .site-header nav a:hover { color: var(--text); }
-.add { display: flex; gap: 8px; margin-left: auto; }
+.theme-form { margin-left: auto; }
+.theme-toggle .moon { display: var(--moon); }
+.theme-toggle .sun { display: var(--sun); }
+.add { position: relative; }
+.add summary { display: inline-flex; align-items: center; gap: 8px; list-style: none; user-select: none; }
+.add summary::-webkit-details-marker { display: none; }
+.add summary::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.add[open] summary { border-color: var(--accent); }
+.add[open] summary::after { margin-top: 3px; transform: rotate(-135deg); }
+.add-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 10;
+  display: grid;
+  min-width: 150px;
+  padding: 6px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: linear-gradient(var(--surface), var(--surface)) padding-box, var(--plasma) border-box;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35), 0 0 24px var(--glow-pink);
+}
+.add-menu a { padding: 7px 12px; border-radius: 6px; color: var(--text); text-decoration: none; }
+.add-menu a:hover, .add-menu a:focus-visible { background: var(--surface-raised); color: var(--accent); }
 
 button, .button {
   display: inline-block;
