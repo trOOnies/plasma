@@ -1509,6 +1509,17 @@ def test_theme_toggle_saves_the_choice_on_every_page(client):
     assert '<html lang="en" data-theme="dark">' in client.get("/plans").text
 
 
+def test_theme_toggle_can_go_back_to_the_system_setting(client):
+    client.post("/theme", data={"theme": "dark"})
+    page = client.get("/").text
+    assert '<html lang="en" data-theme="dark">' in page
+    assert '<meta name="color-scheme" content="dark">' in page
+    client.post("/theme", data={"theme": "system"})
+    page = client.get("/").text
+    assert '<html lang="en">' in page
+    assert '<meta name="color-scheme" content="light dark">' in page
+
+
 def test_theme_toggle_rejects_unknown_themes_and_other_sites(client):
     assert client.post("/theme", data={"theme": "pink"}).status_code == 422
     response = client.post(

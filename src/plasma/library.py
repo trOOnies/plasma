@@ -1007,6 +1007,10 @@ def set_setting(conn: sqlite3.Connection, key: str, value: str) -> None:
     )
 
 
+def delete_setting(conn: sqlite3.Connection, key: str) -> None:
+    conn.execute("DELETE FROM settings WHERE key = ?", (key,))
+
+
 def planned_count(conn: sqlite3.Connection) -> int:
     return len(list_titles(conn, status=Status.PLANNED))
 

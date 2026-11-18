@@ -1,81 +1,41 @@
 :root {
-  color-scheme: dark light;
-  --bg: #0c0a20;
-  --surface: #15122f;
-  --surface-raised: #201b45;
-  --border: #3a3170;
-  --text: #f1eeff;
-  --muted: #aba5d6;
-  --accent: #ff5fc4;
-  --accent-text: #16082e;
-  --link: #6fb1ff;
-  --watching: #6fb1ff;
-  --completed: #6fe3d6;
-  --dropped: #a79fd0;
-  --planned: #c8a8ff;
-  --danger: #ff7f9a;
-  --favorite: #ff5fc4;
-  --plasma: linear-gradient(120deg, #5aa2ff, #ff5fc4);
+  /* Follows the system, unless the header toggle saved a theme (data-theme, set below). */
+  color-scheme: light dark;
+  /* Each color is light-dark(light mode, dark mode). */
+  --bg: light-dark(#f6f4ff, #0c0a20);
+  --surface: light-dark(#ffffff, #15122f);
+  --surface-raised: light-dark(#ece8fb, #201b45);
+  --border: light-dark(#d5cdf0, #3a3170);
+  --text: light-dark(#1c1740, #f1eeff);
+  --muted: light-dark(#5d5685, #aba5d6);
+  --accent: light-dark(#c0178f, #ff5fc4);
+  --accent-text: light-dark(#ffffff, #16082e);
+  --link: light-dark(#1f5bd1, #6fb1ff);
+  --watching: light-dark(#1f5bd1, #6fb1ff);
+  --completed: light-dark(#0a6f66, #6fe3d6);
+  --dropped: light-dark(#6a6290, #a79fd0);
+  --planned: light-dark(#6a3fc4, #c8a8ff);
+  --danger: light-dark(#c01f4a, #ff7f9a);
+  --favorite: light-dark(#c0178f, #ff5fc4);
+  --plasma: linear-gradient(120deg, light-dark(#2a5be0, #5aa2ff), light-dark(#c9189a, #ff5fc4));
   --plasma-deep: linear-gradient(120deg, #2a5be0, #c9189a);
-  --glow-blue: rgba(61, 123, 255, 0.16);
-  --glow-pink: rgba(255, 79, 195, 0.13);
-  /* Which icon the theme toggle shows: the moon in dark mode, the sun in light mode. */
+  --glow-blue: light-dark(rgba(61, 123, 255, 0.1), rgba(61, 123, 255, 0.16));
+  --glow-pink: light-dark(rgba(255, 79, 195, 0.09), rgba(255, 79, 195, 0.13));
+  /* Checkboxes and other native controls use the brand color. */
+  accent-color: var(--accent);
+  /* Which icon the theme toggle shows: the moon in dark mode, the sun in light mode. These
+     aren't colors, so they switch with the same conditions as color-scheme. */
   --moon: inline;
   --sun: none;
 }
 
-/* Light colors, used when the header toggle picks light, or the system does and no theme was picked. */
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]) {
-    --bg: #f6f4ff;
-    --surface: #ffffff;
-    --surface-raised: #ece8fb;
-    --border: #d5cdf0;
-    --text: #1c1740;
-    --muted: #5d5685;
-    --accent: #c0178f;
-    --accent-text: #ffffff;
-    --link: #1f5bd1;
-    --watching: #1f5bd1;
-    --completed: #0a6f66;
-    --dropped: #6a6290;
-    --planned: #6a3fc4;
-    --danger: #c01f4a;
-    --favorite: #c0178f;
-    --plasma: var(--plasma-deep);
-    --glow-blue: rgba(61, 123, 255, 0.1);
-    --glow-pink: rgba(255, 79, 195, 0.09);
-    color-scheme: light;
-    --moon: none;
-    --sun: inline;
-  }
-}
-
-:root[data-theme="light"] {
-  --bg: #f6f4ff;
-  --surface: #ffffff;
-  --surface-raised: #ece8fb;
-  --border: #d5cdf0;
-  --text: #1c1740;
-  --muted: #5d5685;
-  --accent: #c0178f;
-  --accent-text: #ffffff;
-  --link: #1f5bd1;
-  --watching: #1f5bd1;
-  --completed: #0a6f66;
-  --dropped: #6a6290;
-  --planned: #6a3fc4;
-  --danger: #c01f4a;
-  --favorite: #c0178f;
-  --plasma: var(--plasma-deep);
-  --glow-blue: rgba(61, 123, 255, 0.1);
-  --glow-pink: rgba(255, 79, 195, 0.09);
-  color-scheme: light;
-  --moon: none;
-  --sun: inline;
-}
-
+:root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
+
+:root[data-theme="light"] { --moon: none; --sun: inline; }
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) { --moon: none; --sun: inline; }
+}
 
 * { box-sizing: border-box; }
 

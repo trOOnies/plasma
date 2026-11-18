@@ -3,6 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  {# Lets the browser paint the right background before the stylesheet loads. #}
+  <meta name="color-scheme" content="{{ theme or 'light dark' }}">
   <title>{% block title %}Plasma{% endblock %}</title>
   <link rel="icon" href="/static/plasma.svg" type="image/svg+xml">
   <link rel="stylesheet" href="{{ static_url('style.css') }}">

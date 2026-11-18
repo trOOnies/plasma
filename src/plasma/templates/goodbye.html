@@ -3,57 +3,39 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="{{ theme or 'light dark' }}">
   <title>Plasma stopped</title>
   <link rel="icon" href="/static/plasma.svg" type="image/svg+xml">
   <style>
     /* Everything is inline: the server stops right after sending this page. */
     :root {
-      color-scheme: dark;
-      --bg: #0c0a20;
-      --text: #f1eeff;
-      --muted: #aba5d6;
-      --blue: #5aa2ff;
-      --pink: #ff5fc4;
+      /* Follows the system, unless the header toggle saved a theme (data-theme). */
+      color-scheme: light dark;
+      --bg: light-dark(#f6f4ff, #0c0a20);
+      --text: light-dark(#1c1740, #f1eeff);
+      --muted: light-dark(#5d5685, #aba5d6);
+      --blue: light-dark(#2a5be0, #5aa2ff);
+      --pink: light-dark(#c9189a, #ff5fc4);
       --plasma: linear-gradient(120deg, var(--blue), var(--pink), var(--blue));
-      --cloud-blue: rgba(61, 123, 255, 0.55);
-      --cloud-pink: rgba(255, 79, 195, 0.5);
-      --card: rgba(21, 18, 47, 0.88);
+      --cloud-blue: light-dark(rgba(61, 123, 255, 0.32), rgba(61, 123, 255, 0.55));
+      --cloud-pink: light-dark(rgba(255, 79, 195, 0.3), rgba(255, 79, 195, 0.5));
+      --card: light-dark(rgba(255, 255, 255, 0.82), rgba(21, 18, 47, 0.88));
       --card-glow: 0 0 50px rgba(255, 79, 195, 0.25), 0 0 110px rgba(61, 123, 255, 0.2);
-      --code-bg: #201b45;
-      --code-border: #3a3170;
+      --code-bg: light-dark(#ece8fb, #201b45);
+      --code-border: light-dark(#d5cdf0, #3a3170);
     }
 
-    /* Light colors: picked with the header toggle, or by the system when nothing was picked. */
-    @media (prefers-color-scheme: light) {
-      :root:not([data-theme="dark"]) {
-        color-scheme: light;
-        --bg: #f6f4ff;
-        --text: #1c1740;
-        --muted: #5d5685;
-        --blue: #2a5be0;
-        --pink: #c9189a;
-        --cloud-blue: rgba(61, 123, 255, 0.32);
-        --cloud-pink: rgba(255, 79, 195, 0.3);
-        --card: rgba(255, 255, 255, 0.82);
-        --card-glow: 0 10px 40px rgba(201, 24, 154, 0.18), 0 0 90px rgba(42, 91, 224, 0.16);
-        --code-bg: #ece8fb;
-        --code-border: #d5cdf0;
-      }
-    }
+    :root[data-theme="light"] { color-scheme: light; }
+    :root[data-theme="dark"] { color-scheme: dark; }
 
+    /* The glow is shaped differently in light mode, so it isn't a light-dark() pair. */
     :root[data-theme="light"] {
-      color-scheme: light;
-      --bg: #f6f4ff;
-      --text: #1c1740;
-      --muted: #5d5685;
-      --blue: #2a5be0;
-      --pink: #c9189a;
-      --cloud-blue: rgba(61, 123, 255, 0.32);
-      --cloud-pink: rgba(255, 79, 195, 0.3);
-      --card: rgba(255, 255, 255, 0.82);
       --card-glow: 0 10px 40px rgba(201, 24, 154, 0.18), 0 0 90px rgba(42, 91, 224, 0.16);
-      --code-bg: #ece8fb;
-      --code-border: #d5cdf0;
+    }
+    @media (prefers-color-scheme: light) {
+      :root:not([data-theme]) {
+        --card-glow: 0 10px 40px rgba(201, 24, 154, 0.18), 0 0 90px rgba(42, 91, 224, 0.16);
+      }
     }
 
     * { box-sizing: border-box; }

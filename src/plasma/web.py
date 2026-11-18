@@ -1531,10 +1531,14 @@ def stop_server() -> None:
 
 @router.post("/theme")
 def set_theme(request: Request, conn: Conn, theme: Annotated[str, Form()]) -> Response:
-    if theme not in THEMES:
+    # "system" forgets the saved theme, so the app follows the system setting again.
+    if theme not in (*THEMES, "system"):
         raise HTTPException(status_code=422)
     with conn:
-        library.set_setting(conn, "theme", theme)
+        if theme == "system":
+            library.delete_setting(conn, "theme")
+        else:
+            library.set_setting(conn, "theme", theme)
     # Without JavaScript the form posts normally, so go back to the page it came from.
     return redirect(safe_back(request.headers.get("referer")))
 
