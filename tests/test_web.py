@@ -499,9 +499,9 @@ def test_nav_order_and_no_library_tab(client):
     nav = page.split("<nav>")[1].split("</nav>")[0]
     tabs = ["Series", "Movies", "Games", "Influencers", "Plans", "Platforms", "Duo", "Help"]
     assert re.findall(r">([^<]+)</a>", nav) == tabs
-    menu = page.split('<div class="add-menu">')[1].split("</div>")[0]
+    menu = page.split('<div id="add-menu" class="add-menu" popover="auto">')[1].split("</div>")[0]
     assert re.findall(r">([^<]+)</a>", menu) == ["Series", "Movie", "Game"]
-    assert ">New</summary>" in page
+    assert 'commandfor="add-menu" command="toggle-popover"' in page
 
 
 def test_home_shows_upcoming_and_just_released(client, conn):
@@ -1494,7 +1494,7 @@ def test_theme_follows_the_system_until_one_is_picked(client):
     page = client.get("/").text
     assert "<html lang=\"en\">" in page
     assert 'action="/theme"' in page and 'class="moon"' in page and 'class="sun"' in page
-    assert page.index('action="/theme"') < page.index(">New</summary>")
+    assert page.index('action="/theme"') < page.index(">New</button>")
 
 
 def test_theme_toggle_saves_the_choice_on_every_page(client):

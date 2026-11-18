@@ -154,10 +154,8 @@ code { background: var(--surface-raised); padding: 1px 5px; border-radius: 4px; 
 .theme-form { margin-left: auto; }
 .theme-toggle .moon { display: var(--moon); }
 .theme-toggle .sun { display: var(--sun); }
-.add { position: relative; }
-.add summary { display: inline-flex; align-items: center; gap: 8px; list-style: none; user-select: none; }
-.add summary::-webkit-details-marker { display: none; }
-.add summary::after {
+.add-trigger { display: inline-flex; align-items: center; gap: 8px; user-select: none; }
+.add-trigger::after {
   content: "";
   width: 6px;
   height: 6px;
@@ -166,20 +164,43 @@ code { background: var(--surface-raised); padding: 1px 5px; border-radius: 4px; 
   border-width: 0 2px 2px 0;
   transform: rotate(45deg);
 }
-.add[open] summary { border-color: var(--accent); }
-.add[open] summary::after { margin-top: 3px; transform: rotate(-135deg); }
+.add-trigger[aria-expanded="true"] { border-color: var(--accent); }
+.add-trigger[aria-expanded="true"]::after { margin-top: 3px; transform: rotate(-135deg); }
 .add-menu {
-  position: absolute;
-  right: 0;
-  top: calc(100% + 6px);
-  z-index: 10;
-  display: grid;
+  /* Undo the default popover placement in the middle of the window. */
+  inset: auto;
+  margin: 0;
   min-width: 150px;
   padding: 6px;
   border: 1px solid transparent;
   border-radius: 10px;
   background: linear-gradient(var(--surface), var(--surface)) padding-box, var(--plasma) border-box;
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35), 0 0 24px var(--glow-pink);
+  color: var(--text);
+}
+.add-menu:popover-open { display: grid; }
+/* Below the New button, right edges lined up. Without anchor positioning menu.js places it. */
+@supports (position-area: block-end) {
+  .add-menu {
+    position-area: block-end span-inline-start;
+    position-try-fallbacks: flip-block, flip-inline;
+    margin-block-start: 6px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .add-menu {
+    opacity: 0;
+    translate: 0 -4px;
+    transition: opacity, translate, display, overlay;
+    transition-duration: 0.15s;
+    transition-behavior: allow-discrete;
+  }
+  .add-menu:popover-open {
+    opacity: 1;
+    translate: 0 0;
+    transition-duration: 0.1s;
+    @starting-style { opacity: 0; translate: 0 -4px; }
+  }
 }
 .add-menu a { padding: 7px 12px; border-radius: 6px; color: var(--text); text-decoration: none; }
 .add-menu a:hover, .add-menu a:focus-visible { background: var(--surface-raised); color: var(--accent); }
