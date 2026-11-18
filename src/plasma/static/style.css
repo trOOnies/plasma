@@ -416,6 +416,13 @@ input, select, textarea {
   font: inherit;
 }
 
+/* Text boxes grow downward as you type, up to about 20 lines, then scroll. */
+textarea {
+  field-sizing: content;
+  min-block-size: calc(3lh + 16px);
+  max-block-size: calc(20lh + 16px);
+}
+
 .filters select { width: auto; }
 .filters .check { display: flex; align-items: center; gap: 6px; }
 .filters .check input { flex: none; width: auto; }
