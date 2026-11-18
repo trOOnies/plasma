@@ -55,7 +55,7 @@
           <button class="small primary">Save</button>
         </form>
       </details>
-      <form method="post" action="{{ base }}/items/{{ item.id }}/delete" onsubmit="return confirm('Remove this from the collage?')">
+      <form method="post" action="{{ base }}/items/{{ item.id }}/delete" data-confirm="Remove this from the collage?">
         <button class="small danger">Remove</button>
       </form>
     </div>
@@ -129,7 +129,7 @@
 </form>
 
 <form class="danger-zone" method="post" action="{{ base }}/delete"
-      onsubmit="return confirm('Delete this collage and everything in it?')">
+      data-confirm="Delete this collage and everything in it?">
   <button class="danger">Delete collage</button>
 </form>
 {% endblock %}

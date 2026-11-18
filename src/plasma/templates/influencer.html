@@ -70,7 +70,7 @@
 </section>
 
 <form class="danger-zone" method="post" action="/influencers/{{ influencer.id }}/delete"
-      onsubmit="return confirm('Delete this influencer and all their collages?')">
+      data-confirm="Delete this influencer and all their collages?">
   <button class="danger">Delete influencer</button>
 </form>
 {% endblock %}

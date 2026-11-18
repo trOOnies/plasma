@@ -891,6 +891,7 @@ def test_stylesheet_link_changes_with_its_content(client, tmp_path, monkeypatch)
     static.mkdir()
     (static / "style.css").write_text("body {}")
     (static / "exit.js").write_text("")
+    (static / "confirm.js").write_text("")
     (static / "menu.js").write_text("")
     (static / "theme.js").write_text("")
     monkeypatch.setattr(web, "PACKAGE_DIR", tmp_path)
@@ -906,6 +907,14 @@ def test_exit_button_asks_for_confirmation_first(client):
     page = client.get("/").text
     assert '<dialog class="exit-dialog app-dialog" closedby="any"' in page
     assert 'value="exit"' in page and 'value="cancel"' in page
+
+
+def test_deleting_asks_in_a_dialog_not_an_inline_script(client, conn):
+    title_id = add(conn, movie("Gone"))
+    page = client.get(f"/titles/{title_id}/edit").text
+    assert 'data-confirm="Delete this title and its watch history?"' in page
+    assert '<dialog class="confirm-dialog app-dialog" closedby="any"' in page
+    assert "confirm.js" in page and "onsubmit" not in page
 
 
 @pytest.mark.parametrize("parent_pid, target", [(4321, 4321), (None, 1234)])

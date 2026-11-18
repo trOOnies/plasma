@@ -7,6 +7,7 @@
   <link rel="icon" href="/static/plasma.svg" type="image/svg+xml">
   <link rel="stylesheet" href="{{ static_url('style.css') }}">
   <script src="{{ static_url('exit.js') }}" defer></script>
+  <script src="{{ static_url('confirm.js') }}" defer></script>
   <script src="{{ static_url('menu.js') }}" defer></script>
   <script src="{{ static_url('theme.js') }}" defer></script>
 </head>
@@ -51,6 +52,15 @@
     <form method="dialog">
       <button value="cancel">Cancel</button>
       <button class="primary" value="exit" autofocus>Exit</button>
+    </form>
+  </dialog>
+  {# Shown by confirm.js before a form with data-confirm is sent. #}
+  <dialog class="confirm-dialog app-dialog" closedby="any" aria-labelledby="confirm-dialog-title">
+    <h2 id="confirm-dialog-title"></h2>
+    <p></p>
+    <form method="dialog">
+      <button value="cancel" autofocus>Cancel</button>
+      <button class="danger" value="confirm"></button>
     </form>
   </dialog>
   <main{% block main_class %}{% endblock %}>

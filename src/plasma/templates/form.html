@@ -141,7 +141,7 @@
 
 {% if title_id %}
 <form class="danger-zone" method="post" action="/titles/{{ title_id }}/delete"
-      onsubmit="return confirm('Delete this title and its watch history?')">
+      data-confirm="Delete this title and its watch history?">
   <button class="danger">Delete title</button>
 </form>
 {% endif %}

@@ -43,7 +43,7 @@
   <div class="duo-file">
     <span>Comparing with {{ file.titles | length }} title{{ "" if file.titles | length == 1 else "s" }}{% if file.exported_on %} from a file made on {{ file.exported_on.isoformat() | long_date }}{% endif %}.</span>
     <form method="post" action="/duo/file/delete"
-          onsubmit="return confirm('Forget this file? Your own library stays as it is.')">
+          data-confirm="Forget this file? Your own library stays as it is.">
       <button class="small">Forget file</button>
     </form>
   </div>
@@ -108,7 +108,7 @@
       </ul>
       {% endif %}
       <form class="data-load" method="post" action="/data/load" enctype="multipart/form-data"
-            onsubmit="return confirm('Overwrite your data with this file? A copy of your database is saved first.')">
+            data-confirm="Overwrite your data with this file? A copy of your database is saved first.">
         <input type="file" name="file" accept=".json,application/json" aria-label="Watch data file" required>
         <button class="primary">Import file</button>
       </form>

@@ -47,7 +47,7 @@
 </form>
 
 <form class="danger-zone" method="post" action="/platforms/{{ platform.id }}/delete"
-      onsubmit="return confirm('Delete this platform? It will be removed from every title.')">
+      data-confirm="Delete this platform? It will be removed from every title.">
   <button class="danger">Delete platform</button>
 </form>
 {% endblock %}

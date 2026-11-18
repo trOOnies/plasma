@@ -39,7 +39,7 @@
 
 {% if is_last %}
 <form class="danger-zone" method="post" action="/titles/{{ title.id }}/seasons/{{ season }}/delete"
-      onsubmit="return confirm('Delete this season and its watch history?')">
+      data-confirm="Delete this season and its watch history?">
   <button class="danger">Delete season</button>
 </form>
 {% endif %}
