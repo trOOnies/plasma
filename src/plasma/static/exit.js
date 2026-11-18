@@ -1,6 +1,7 @@
 // Changes made with a button are saved as they happen. Only an open form holds anything
 // unsaved: the exit button saves it before leaving, and leaving any other way asks first.
-// The exit button asks for confirmation in a dialog before stopping the app.
+// The exit button asks for confirmation in a dialog before stopping the app. The dialog's
+// closedby="any" lets a click on the backdrop or Esc cancel it.
 const exitForm = document.querySelector(".exit-form");
 const exitDialog = document.querySelector(".exit-dialog");
 const openForm = document.querySelector("form.stacked");
@@ -40,14 +41,6 @@ exitForm.addEventListener("submit", (event) => {
   event.preventDefault();
   exitDialog.returnValue = "";
   exitDialog.showModal();
-});
-
-// Clicking the dimmed backdrop around the dialog cancels.
-exitDialog.addEventListener("click", (event) => {
-  const box = exitDialog.getBoundingClientRect();
-  const outside = event.clientX < box.left || event.clientX > box.right
-    || event.clientY < box.top || event.clientY > box.bottom;
-  if (event.target === exitDialog && outside) exitDialog.close();
 });
 
 exitDialog.addEventListener("close", async () => {

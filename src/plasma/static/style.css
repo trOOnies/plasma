@@ -204,7 +204,7 @@ button.icon { width: 40px; height: 40px; padding: 8px; line-height: 0; }
 button.icon svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 button.danger { background: none; border-color: var(--danger); color: var(--danger); }
 
-.exit-dialog {
+.app-dialog {
   width: min(100% - 32px, 380px);
   padding: 22px;
   border: 2px solid transparent;
@@ -214,10 +214,17 @@ button.danger { background: none; border-color: var(--danger); color: var(--dang
   color: var(--text);
 }
 
-.exit-dialog::backdrop { background: rgba(12, 10, 32, 0.7); backdrop-filter: blur(3px); }
-.exit-dialog h2 { margin: 0 0 6px; font-size: 1.3rem; }
-.exit-dialog p { margin: 0; color: var(--muted); }
-.exit-dialog form { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+/* Scrolling over an open dialog or its backdrop doesn't scroll the page behind it. */
+.app-dialog:modal { overscroll-behavior: contain; }
+.app-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgba(12, 10, 32, 0.7);
+  backdrop-filter: blur(3px);
+}
+.app-dialog h2 { margin: 0 0 6px; font-size: 1.3rem; }
+.app-dialog p { margin: 0; color: var(--muted); }
+.app-dialog form { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
 
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 

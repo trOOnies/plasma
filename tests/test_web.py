@@ -904,7 +904,7 @@ def test_exit_button_is_on_every_page(client):
 
 def test_exit_button_asks_for_confirmation_first(client):
     page = client.get("/").text
-    assert '<dialog class="exit-dialog"' in page
+    assert '<dialog class="exit-dialog app-dialog" closedby="any"' in page
     assert 'value="exit"' in page and 'value="cancel"' in page
 
 
