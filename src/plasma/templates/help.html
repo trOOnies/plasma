@@ -78,7 +78,7 @@
       </div>
       <div class="help-card">
         <h3>🔎 Season &amp; episode pages</h3>
-        <p>Click a season's name to see all its episodes, then click an episode for its own page. Each one has an <strong>Edit</strong> button for durations, release dates and descriptions.</p>
+        <p>Click a season's name to see all its episodes, then click an episode for its own page. Each one has an <strong>Edit</strong> button for names, durations, release dates and descriptions.</p>
       </div>
       <div class="help-card">
         <h3>🗓️ Upcoming &amp; Just released</h3>
@@ -172,7 +172,7 @@
 
   <section class="help-section" id="platforms">
     <h2>📡 Where to watch</h2>
-    <p>Add your streaming platforms and game consoles on the <a href="/platforms">Platforms</a> tab, then tick them when you edit a title. Series and movies offer streaming platforms, and games offer consoles, which can have a release year. Each platform has a page listing everything you've got on it. 🎉</p>
+    <p>Add your streaming platforms and game consoles on the <a href="/platforms">Platforms</a> tab, then tick them when you edit a title. Series and movies offer streaming platforms, and games offer consoles, which can have a release year. Each platform has a page listing everything you've got on it, where you can also give it a profile picture. 🎉</p>
     <p>Got a long list? Put it under <code>streaming_service:</code> or <code>game_console:</code> in <code>info/platform.yaml</code> and run <code>make import</code>.</p>
   </section>
 
@@ -213,6 +213,7 @@ series:
     watched_through: S02E04
     episodes:
       S01E01:
+        name: The Target
         duration: 60
         release_date: 2002-06-02
         description: The first episode.

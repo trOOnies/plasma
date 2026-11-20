@@ -19,10 +19,11 @@ from collections.abc import Iterable
 from datetime import date, timedelta
 from itertools import zip_longest
 
+from plasma import influencers
 from plasma.db import fold
 from plasma.models import (
     AgeRestriction,
-    Details,
+    EpisodeDetails,
     Kind,
     MultiplayerStatus,
     Ownership,
@@ -567,9 +568,10 @@ def adjacent_episodes(
 
 
 def update_episode(
-    conn: sqlite3.Connection, title_id: int, season: int, number: int, data: Details
+    conn: sqlite3.Connection, title_id: int, season: int, number: int, data: EpisodeDetails
 ) -> None:
     fields = {
+        "name": data.name,
         "duration": data.duration,
         "release_date": iso_date(data.release_date),
         "description": data.description,
@@ -577,17 +579,18 @@ def update_episode(
     episode = get_episode(conn, title_id, season, number)
     _note_cleared(conn, title_id, _emptied(episode, fields), season, number)
     conn.execute(
-        "UPDATE episodes SET duration = ?, release_date = ?, description = ?"
+        "UPDATE episodes SET name = ?, duration = ?, release_date = ?, description = ?"
         " WHERE title_id = ? AND season = ? AND number = ?",
-        (data.duration, iso_date(data.release_date), data.description, title_id, season, number),
+        (*fields.values(), title_id, season, number),
     )
 
 
 def fill_episode_blanks(
-    conn: sqlite3.Connection, title_id: int, season: int, number: int, data: Details
+    conn: sqlite3.Connection, title_id: int, season: int, number: int, data: EpisodeDetails
 ) -> bool:
     """Set an episode's details only where it has none. Returns True if any changed."""
     values = {
+        "name": data.name,
         "duration": data.duration,
         "release_date": iso_date(data.release_date),
         "description": data.description,
@@ -855,9 +858,24 @@ def update_platform(conn: sqlite3.Connection, platform_id: int, data: PlatformIn
         _forget_removed(conn, PLATFORM_ENTRY, data.name)
 
 
+def set_platform_picture(conn: sqlite3.Connection, platform_id: int, picture: bytes) -> None:
+    """Show this picture for the platform, in place of any image from info/."""
+    conn.execute(
+        "UPDATE platforms SET picture_id = ? WHERE id = ?",
+        (influencers.add_upload(conn, picture), platform_id),
+    )
+    influencers.drop_unused_uploads(conn)
+
+
+def remove_platform_picture(conn: sqlite3.Connection, platform_id: int) -> None:
+    conn.execute("UPDATE platforms SET picture_id = NULL WHERE id = ?", (platform_id,))
+    influencers.drop_unused_uploads(conn)
+
+
 def delete_platform(conn: sqlite3.Connection, platform_id: int) -> None:
     _note_removed(conn, PLATFORM_ENTRY, get_platform(conn, platform_id)["name"])
     conn.execute("DELETE FROM platforms WHERE id = ?", (platform_id,))
+    influencers.drop_unused_uploads(conn)
 
 
 def title_platforms(conn: sqlite3.Connection, title_id: int) -> list[sqlite3.Row]:

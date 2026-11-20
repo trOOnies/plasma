@@ -4,7 +4,7 @@ import pytest
 
 from plasma import importer, library, seed
 from plasma.db import connect
-from plasma.models import Details, Kind, Ownership, PlatformInput, TitleInput
+from plasma.models import EpisodeDetails, Kind, Ownership, PlatformInput, TitleInput
 
 
 def write(directory: Path, text: str, name: str = "library.yaml") -> Path:
@@ -177,7 +177,7 @@ series:
 """
     importer.import_paths(conn, [write(tmp_path, text)])
     show = library.find_title(conn, Kind.SERIES, "Show", None)
-    library.update_episode(conn, show["id"], 1, 1, Details(duration=50))
+    library.update_episode(conn, show["id"], 1, 1, EpisodeDetails(duration=50))
     importer.import_paths(conn, [write(tmp_path, text)])
     assert library.episodes_by_season(conn, show["id"])[1][0]["duration"] == 50
 
@@ -798,7 +798,7 @@ def test_reimport_can_grow_a_trimmed_season_past_what_was_removed(conn, tmp_path
 def test_reimport_keeps_episode_details_cleared_in_the_app(conn, tmp_path):
     path = imported(conn, tmp_path)
     show = library.find_title(conn, Kind.SERIES, "Show", None)["id"]
-    library.update_episode(conn, show, 1, 1, Details())
+    library.update_episode(conn, show, 1, 1, EpisodeDetails())
     library.set_episode_rating(conn, show, 1, 1, None)
     importer.import_paths(conn, [path])
     episode = library.get_episode(conn, show, 1, 1)

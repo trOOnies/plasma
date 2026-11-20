@@ -384,8 +384,11 @@ h1 .kind-icon svg { width: 22px; height: 22px; }
 .plan-builtin { color: var(--favorite); font-size: 0.85rem; }
 
 .platform-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
-.platform-logo { display: block; max-width: 120px; max-height: 80px; margin-bottom: 8px; }
-.platform-icon { flex: none; width: 24px; height: 24px; object-fit: contain; }
+.platform-head { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+.platform-head h1 { min-width: 0; overflow-wrap: anywhere; }
+.platform-logo { display: block; width: 96px; height: 96px; padding: 6px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; object-fit: contain; }
+.platform-icon { flex: none; width: 28px; height: 28px; border-radius: 6px; object-fit: contain; }
+.platform-thumb { width: 64px; height: 64px; border-radius: 10px; object-fit: contain; }
 .platform-chip { padding: 2px 10px; background: var(--surface-raised); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-size: 0.85rem; text-decoration: none; }
 .platform-chip:hover { border-color: var(--muted); }
 
@@ -594,7 +597,7 @@ button.star.filled svg { fill: currentColor; }
 .season-head h2 a:hover { color: var(--accent); }
 
 .episode-details { max-width: none; }
-.episode-row { display: grid; grid-template-columns: 70px 110px 150px minmax(0, 1fr); gap: 12px; align-items: start; }
+.episode-row { display: grid; grid-template-columns: 70px minmax(140px, 1fr) 110px 150px minmax(0, 1.5fr); gap: 12px; align-items: start; }
 .episode-row .code { padding-top: 8px; font-variant-numeric: tabular-nums; }
 
 @media (max-width: 620px) {
@@ -756,6 +759,24 @@ button.episode.watched { background: var(--plasma) border-box; border-color: tra
 .stacked .check { display: flex; align-items: center; gap: 6px; }
 .stacked .check input { flex: none; width: auto; }
 .form-hint { margin: -8px 0 0; font-size: 0.85rem; }
+
+/* Each social network's own colors. A black chip gets a lighter edge on the dark theme. */
+.socials .platform-chip { --brand: var(--surface-raised); --brand-text: var(--text); background: var(--brand); border-color: transparent; color: var(--brand-text); font-weight: 600; }
+.socials .platform-chip:hover { filter: brightness(1.12); }
+.socials .platform-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.socials .social-youtube { --brand: #ff0000; --brand-text: #ffffff; }
+.socials .social-instagram { --brand: linear-gradient(45deg, #feda75, #fa7e1e 25%, #d62976 50%, #962fbf 75%, #4f5bd5); --brand-text: #ffffff; text-shadow: 0 1px 2px rgb(0 0 0 / 0.35); }
+.socials .social-tiktok { --brand: #000000; --brand-text: #ffffff; text-shadow: -1px -1px 0 #25f4ee, 1px 1px 0 #fe2c55; }
+.socials .social-x, .socials .social-threads { --brand: #000000; --brand-text: #ffffff; }
+.socials .social-tiktok, .socials .social-x, .socials .social-threads { border-color: light-dark(transparent, #4d4d4d); }
+.socials .social-facebook { --brand: #1877f2; --brand-text: #ffffff; }
+.socials .social-twitch { --brand: #9146ff; --brand-text: #ffffff; }
+.socials .social-bluesky { --brand: #1185fe; --brand-text: #ffffff; }
+.socials .social-linkedin { --brand: #0a66c2; --brand-text: #ffffff; }
+.socials .social-snapchat { --brand: #fffc00; --brand-text: #000000; }
+.socials .social-pinterest { --brand: #e60023; --brand-text: #ffffff; }
+.socials .social-reddit { --brand: #ff4500; --brand-text: #ffffff; }
+.socials .social-patreon { --brand: #ff424d; --brand-text: #141518; }
 
 .social-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 6px; }
 .social-fields legend { padding: 0 4px; font-size: 0.95rem; }

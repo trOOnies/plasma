@@ -9,7 +9,7 @@ from plasma.models import PlatformKind, guess_platform_kind
 
 DEFAULT_PATH = Path("local/plasma.db")
 
-SCHEMA_VERSION = 12
+SCHEMA_VERSION = 13
 
 MULTIPLAYER_STATUS_COLUMN = """TEXT NOT NULL DEFAULT 'none'
         CHECK (multiplayer_status IN ('none', 'planned', 'watching', 'dropped'))"""
@@ -59,6 +59,7 @@ CREATE TABLE IF NOT EXISTS episodes (
     title_id INTEGER NOT NULL REFERENCES titles (id) ON DELETE CASCADE,
     season INTEGER NOT NULL,
     number INTEGER NOT NULL,
+    name TEXT NOT NULL DEFAULT '',
     duration INTEGER,
     release_date TEXT,
     description TEXT NOT NULL DEFAULT '',
@@ -74,7 +75,9 @@ CREATE TABLE IF NOT EXISTS platforms (
     url TEXT NOT NULL DEFAULT '',
     kind {PLATFORM_KIND_COLUMN},
     release_year INTEGER,
-    image TEXT
+    image TEXT,
+    -- A picture added in the web UI, shown instead of the image from info/.
+    picture_id INTEGER REFERENCES uploads (id) ON DELETE SET NULL
 );
 
 CREATE TABLE IF NOT EXISTS title_platforms (
@@ -207,8 +210,10 @@ ADDED_COLUMNS = {
         "kind": PLATFORM_KIND_COLUMN,
         "release_year": "INTEGER",
         "image": "TEXT",
+        "picture_id": "INTEGER REFERENCES uploads (id) ON DELETE SET NULL",
     },
     "episodes": {
+        "name": "TEXT NOT NULL DEFAULT ''",
         "duration": "INTEGER",
         "release_date": "TEXT",
         "description": "TEXT NOT NULL DEFAULT ''",

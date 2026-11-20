@@ -7,7 +7,7 @@ from conftest import movie, series
 from plasma import library
 from plasma.models import (
     AgeRestriction,
-    Details,
+    EpisodeDetails,
     Kind,
     MultiplayerStatus,
     Ownership,
@@ -329,7 +329,7 @@ def test_movie_duration(conn):
 
 def test_episode_details(conn):
     title_id = library.create_title(conn, series(seasons=(2,)))
-    library.update_episode(conn, title_id, 1, 2, Details(duration=45, description="Plot"))
+    library.update_episode(conn, title_id, 1, 2, EpisodeDetails(duration=45, description="Plot"))
     first, second = library.episodes_by_season(conn, title_id)[1]
     assert (second["duration"], second["description"]) == (45, "Plot")
     assert (first["duration"], first["description"]) == (None, "")
@@ -337,7 +337,7 @@ def test_episode_details(conn):
 
 def test_episode_details_survive_marking_and_resizing(conn):
     title_id = library.create_title(conn, series(seasons=(2,)))
-    library.update_episode(conn, title_id, 1, 1, Details(duration=45))
+    library.update_episode(conn, title_id, 1, 1, EpisodeDetails(duration=45))
     library.toggle_episode(conn, title_id, 1, 2)
     library.update_title(conn, title_id, series(seasons=(3,)))
     assert library.episodes_by_season(conn, title_id)[1][0]["duration"] == 45
@@ -345,9 +345,9 @@ def test_episode_details_survive_marking_and_resizing(conn):
 
 def test_fill_episode_blanks_keeps_existing_values(conn):
     title_id = library.create_title(conn, series(seasons=(1,)))
-    assert library.fill_episode_blanks(conn, title_id, 1, 1, Details(duration=45))
-    assert library.fill_episode_blanks(conn, title_id, 1, 1, Details(duration=50)) is False
-    assert library.fill_episode_blanks(conn, title_id, 1, 1, Details(description="Plot"))
+    assert library.fill_episode_blanks(conn, title_id, 1, 1, EpisodeDetails(duration=45))
+    assert library.fill_episode_blanks(conn, title_id, 1, 1, EpisodeDetails(duration=50)) is False
+    assert library.fill_episode_blanks(conn, title_id, 1, 1, EpisodeDetails(description="Plot"))
     episode = library.episodes_by_season(conn, title_id)[1][0]
     assert (episode["duration"], episode["description"]) == (45, "Plot")
 
@@ -385,8 +385,8 @@ def test_titles_without_release_dates_are_left_out(conn):
 
 def test_series_is_upcoming_through_its_next_episode(conn):
     title_id = library.create_title(conn, series(seasons=(1, 2)))
-    library.update_episode(conn, title_id, 2, 2, Details(release_date=on(14)))
-    library.update_episode(conn, title_id, 2, 1, Details(release_date=on(7)))
+    library.update_episode(conn, title_id, 2, 2, EpisodeDetails(release_date=on(14)))
+    library.update_episode(conn, title_id, 2, 1, EpisodeDetails(release_date=on(7)))
     [release] = library.upcoming(conn, TODAY)
     assert (release["season"], release["number"], release["release_date"]) == (
         2,
@@ -397,15 +397,15 @@ def test_series_is_upcoming_through_its_next_episode(conn):
 
 def test_series_just_released_shows_its_latest_episode(conn):
     title_id = library.create_title(conn, series(seasons=(2,)))
-    library.update_episode(conn, title_id, 1, 1, Details(release_date=on(-14)))
-    library.update_episode(conn, title_id, 1, 2, Details(release_date=on(-7)))
+    library.update_episode(conn, title_id, 1, 1, EpisodeDetails(release_date=on(-14)))
+    library.update_episode(conn, title_id, 1, 2, EpisodeDetails(release_date=on(-7)))
     assert [row["number"] for row in library.just_released(conn, TODAY)] == [2]
 
 
 def test_a_new_season_can_be_upcoming_while_the_last_one_is_just_released(conn):
     title_id = library.create_title(conn, series(seasons=(1, 1)))
-    library.update_episode(conn, title_id, 1, 1, Details(release_date=on(-5)))
-    library.update_episode(conn, title_id, 2, 1, Details(release_date=on(5)))
+    library.update_episode(conn, title_id, 1, 1, EpisodeDetails(release_date=on(-5)))
+    library.update_episode(conn, title_id, 2, 1, EpisodeDetails(release_date=on(5)))
     assert library.just_released(conn, TODAY)[0]["season"] == 1
     assert library.upcoming(conn, TODAY)[0]["season"] == 2
 
@@ -418,7 +418,7 @@ def test_series_release_date_on_the_title_works_without_episode_dates(conn):
 
 def test_same_date_on_title_and_episode_links_the_episode(conn):
     title_id = library.create_title(conn, series(seasons=(1,), release_date=on(5)))
-    library.update_episode(conn, title_id, 1, 1, Details(release_date=on(5)))
+    library.update_episode(conn, title_id, 1, 1, EpisodeDetails(release_date=on(5)))
     assert library.upcoming(conn, TODAY)[0]["season"] == 1
 
 
@@ -782,7 +782,7 @@ def test_new_platforms_from_a_title_take_their_kind_from_it(conn):
 def test_episode_rating_is_kept_by_saving_its_details(conn):
     title_id = library.create_title(conn, series(seasons=(1,)))
     library.set_episode_rating(conn, title_id, 1, 1, 4)
-    library.update_episode(conn, title_id, 1, 1, Details(duration=30))
+    library.update_episode(conn, title_id, 1, 1, EpisodeDetails(duration=30))
     assert library.get_episode(conn, title_id, 1, 1)["rating"] == 4
     library.set_episode_rating(conn, title_id, 1, 1, None)
     assert library.get_episode(conn, title_id, 1, 1)["rating"] is None

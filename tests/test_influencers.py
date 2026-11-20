@@ -1,4 +1,5 @@
 import base64
+from pathlib import Path
 
 import pytest
 
@@ -408,3 +409,9 @@ def test_influencers_survive_reconnecting(client, db_path):
 
     with connect(db_path) as again:
         assert influencers.collage_items(again, 1)[0]["text"] == "kept"
+
+
+def test_every_social_network_has_its_own_colors():
+    css = (Path(influencers.__file__).parent / "static" / "style.css").read_text()
+    for network in influencers.NETWORKS:
+        assert f".social-{network.key} " in css or f".social-{network.key}," in css

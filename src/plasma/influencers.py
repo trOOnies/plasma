@@ -341,11 +341,12 @@ def get_upload(conn: sqlite3.Connection, upload_id: int) -> sqlite3.Row | None:
     return conn.execute("SELECT * FROM uploads WHERE id = ?", (upload_id,)).fetchone()
 
 
-def _drop_unused_uploads(conn: sqlite3.Connection) -> None:
+def drop_unused_uploads(conn: sqlite3.Connection) -> None:
     conn.execute(
         "DELETE FROM uploads WHERE id NOT IN"
         " (SELECT picture_id FROM influencers WHERE picture_id IS NOT NULL"
-        "  UNION SELECT upload_id FROM collage_items WHERE upload_id IS NOT NULL)"
+        "  UNION SELECT upload_id FROM collage_items WHERE upload_id IS NOT NULL"
+        "  UNION SELECT picture_id FROM platforms WHERE picture_id IS NOT NULL)"
     )
 
 
@@ -424,12 +425,12 @@ def update_influencer(
     elif remove_picture:
         conn.execute("UPDATE influencers SET picture_id = NULL WHERE id = ?", (influencer_id,))
     _set_socials(conn, influencer_id, data.socials)
-    _drop_unused_uploads(conn)
+    drop_unused_uploads(conn)
 
 
 def delete_influencer(conn: sqlite3.Connection, influencer_id: int) -> None:
     conn.execute("DELETE FROM influencers WHERE id = ?", (influencer_id,))
-    _drop_unused_uploads(conn)
+    drop_unused_uploads(conn)
 
 
 def list_collages(conn: sqlite3.Connection, influencer_id: int) -> list[sqlite3.Row]:
@@ -476,7 +477,7 @@ def update_collage(conn: sqlite3.Connection, collage_id: int, name: str, descrip
 
 def delete_collage(conn: sqlite3.Connection, collage_id: int) -> None:
     conn.execute("DELETE FROM collages WHERE id = ?", (collage_id,))
-    _drop_unused_uploads(conn)
+    drop_unused_uploads(conn)
 
 
 def collage_items(conn: sqlite3.Connection, collage_id: int) -> list[sqlite3.Row]:
@@ -519,7 +520,7 @@ def update_item_text(conn: sqlite3.Connection, item_id: int, text: str) -> None:
 
 def delete_item(conn: sqlite3.Connection, item_id: int) -> None:
     conn.execute("DELETE FROM collage_items WHERE id = ?", (item_id,))
-    _drop_unused_uploads(conn)
+    drop_unused_uploads(conn)
 
 
 def move_item(conn: sqlite3.Connection, collage_id: int, item_id: int, step: int) -> None:

@@ -118,3 +118,9 @@
 </ul>
 {% endif %}
 {% endmacro %}
+
+{# A platform's picture added here, or else its image from info/. #}
+{% macro platform_picture(platform, class, alt="") -%}
+{% if platform.picture_id %}<img class="{{ class }}" src="/uploads/{{ platform.picture_id }}" alt="{{ alt }}">
+{%- elif platform.image %}<img class="{{ class }}" src="/images/platform/{{ platform.image | urlencode }}" alt="{{ alt }}">{% endif %}
+{%- endmacro %}

@@ -43,7 +43,7 @@ from plasma.models import (
     PLANNED_PLAN_NAME,
     SCREEN_GENRES,
     AgeRestriction,
-    Details,
+    EpisodeDetails,
     Kind,
     MultiplayerStatus,
     Ownership,
@@ -117,6 +117,8 @@ def format_duration(minutes: int) -> str:
 
 def episode_tooltip(episode: Mapping) -> str:
     parts = [episode_code(episode)]
+    if episode["name"]:
+        parts.append(episode["name"])
     if episode["rating"]:
         parts.append(f"★ {episode['rating']}")
     if episode["duration"]:
@@ -661,7 +663,7 @@ def edit_episode(
     episode = require_episode(conn, title_id, season, number)
     form = {
         key: "" if episode[key] is None else str(episode[key])
-        for key in ("duration", "release_date", "description")
+        for key in ("name", "duration", "release_date", "description")
     }
     return render_episode_form(request, title, episode, form)
 
@@ -673,15 +675,21 @@ def save_episode(
     title_id: int,
     season: int,
     number: int,
+    name: str = Form(""),
     duration: str = Form(""),
     release_date: str = Form(""),
     description: str = Form(""),
 ) -> Response:
     title = require_title(conn, title_id)
     episode = require_episode(conn, title_id, season, number)
-    form = {"duration": duration, "release_date": release_date, "description": description}
+    form = {
+        "name": name,
+        "duration": duration,
+        "release_date": release_date,
+        "description": description,
+    }
     try:
-        data = Details(**form)
+        data = EpisodeDetails(**form)
     except ValidationError as error:
         return render_episode_form(
             request, title, episode, form, describe_errors(error), status_code=422
@@ -779,6 +787,7 @@ def edit_season(request: Request, conn: Conn, title_id: int, season: int) -> Res
         {
             "season": season,
             "number": episode["number"],
+            "name": episode["name"],
             "duration": "" if episode["duration"] is None else str(episode["duration"]),
             "release_date": episode["release_date"] or "",
             "description": episode["description"],
@@ -806,13 +815,14 @@ async def save_season_details(
     for episode in episodes:
         number = episode["number"]
         values = {
+            "name": str(form.get(f"name_{number}", "")),
             "duration": str(form.get(f"duration_{number}", "")),
             "release_date": str(form.get(f"release_date_{number}", "")),
             "description": str(form.get(f"description_{number}", "")),
         }
         rows.append({"season": season, "number": number, **values})
         try:
-            details[number] = Details(**values)
+            details[number] = EpisodeDetails(**values)
         except ValidationError as error:
             code = episode_code(episode)
             errors.extend(f"{code} {message}" for message in describe_errors(error))
@@ -893,23 +903,30 @@ def platforms(request: Request, conn: Conn) -> Response:
     return render_platforms(request, conn)
 
 
+def platform_form_values(form: Mapping) -> dict[str, str]:
+    values = {key: str(form.get(key, "")) for key in ("name", "url", "release_year")}
+    return {**values, "kind": str(form.get("kind") or PlatformKind.STREAMING.value)}
+
+
 @router.post("/platforms")
-def create_platform(
-    request: Request,
-    conn: Conn,
-    name: str = Form(""),
-    url: str = Form(""),
-    kind: str = Form(PlatformKind.STREAMING.value),
-    release_year: str = Form(""),
-) -> Response:
-    form = {"name": name, "url": url, "kind": kind, "release_year": release_year}
+async def create_platform(request: Request, conn: Conn) -> Response:
+    form = await request.form()
+    values = platform_form_values(form)
+    errors: list[str] = []
+    try:
+        data = parse_platform(values)
+    except ValidationError as error:
+        errors.extend(describe_errors(error))
+    picture = read_picture(form.get("picture"), errors)
+    if errors:
+        return render_platforms(request, conn, values, errors, 422)
     try:
         with conn:
-            platform_id = library.create_platform(conn, parse_platform(form))
-    except ValidationError as error:
-        return render_platforms(request, conn, form, describe_errors(error), 422)
+            platform_id = library.create_platform(conn, data)
+            if picture:
+                library.set_platform_picture(conn, platform_id, picture)
     except library.DuplicatePlatformError:
-        return render_platforms(request, conn, form, ["That platform already exists."], 409)
+        return render_platforms(request, conn, values, ["That platform already exists."], 409)
     return redirect(f"/platforms/{platform_id}")
 
 
@@ -919,25 +936,28 @@ def platform_page(request: Request, conn: Conn, platform_id: int) -> Response:
 
 
 @router.post("/platforms/{platform_id}")
-def update_platform(
-    request: Request,
-    conn: Conn,
-    platform_id: int,
-    name: str = Form(""),
-    url: str = Form(""),
-    kind: str = Form(PlatformKind.STREAMING.value),
-    release_year: str = Form(""),
-) -> Response:
+async def update_platform(request: Request, conn: Conn, platform_id: int) -> Response:
     platform = require_platform(conn, platform_id)
-    form = {"name": name, "url": url, "kind": kind, "release_year": release_year}
+    form = await request.form()
+    values = platform_form_values(form)
+    errors: list[str] = []
+    try:
+        data = parse_platform(values)
+    except ValidationError as error:
+        errors.extend(describe_errors(error))
+    picture = read_picture(form.get("picture"), errors)
+    if errors:
+        return render_platform(request, conn, platform, values, errors, 422)
     try:
         with conn:
-            library.update_platform(conn, platform_id, parse_platform(form))
-    except ValidationError as error:
-        return render_platform(request, conn, platform, form, describe_errors(error), 422)
+            library.update_platform(conn, platform_id, data)
+            if picture:
+                library.set_platform_picture(conn, platform_id, picture)
+            elif form.get("remove_picture"):
+                library.remove_platform_picture(conn, platform_id)
     except library.DuplicatePlatformError:
         errors = ["That platform already exists."]
-        return render_platform(request, conn, platform, form, errors, 409)
+        return render_platform(request, conn, platform, values, errors, 409)
     return redirect(f"/platforms/{platform_id}")
 
 

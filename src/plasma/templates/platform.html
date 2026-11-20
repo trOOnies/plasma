@@ -1,12 +1,14 @@
 {% extends "base.html" %}
-{% from "_macros.html" import title_row %}
+{% from "_macros.html" import platform_picture, title_row %}
 {% block title %}{{ platform.name }} · Plasma{% endblock %}
 {% block content %}
 <nav class="breadcrumbs" aria-label="Breadcrumb">
   <a href="/platforms">Platforms</a>
 </nav>
-{% if platform.image %}<img class="platform-logo" src="/images/platform/{{ platform.image | urlencode }}" alt="">{% endif %}
-<h1>{{ platform.name }}</h1>
+<div class="platform-head">
+  {{ platform_picture(platform, "platform-logo") }}
+  <h1>{{ platform.name }}</h1>
+</div>
 <p class="muted">{{ {"streaming": "Streaming Platform", "console": "Game Console"}[platform.kind] }}{% if platform.release_year %} · Released in {{ platform.release_year }}{% endif %}</p>
 {% if platform.url %}<p><a href="{{ platform.url }}" rel="noreferrer">{{ platform.url }}</a></p>{% endif %}
 
@@ -24,7 +26,7 @@
   {% for error in errors %}<li>{{ error }}</li>{% endfor %}
 </ul>
 {% endif %}
-<form class="stacked" method="post" action="/platforms/{{ platform.id }}">
+<form class="stacked" method="post" action="/platforms/{{ platform.id }}" enctype="multipart/form-data">
   <label>Name
     <input name="name" value="{{ form.name }}" required maxlength="100">
   </label>
@@ -41,6 +43,16 @@
   <label>Website (optional)
     <input name="url" type="url" value="{{ form.url }}">
   </label>
+  <label>Profile picture (optional)
+    <input name="picture" type="file" accept="image/jpeg,image/png,image/gif,image/webp,image/avif">
+  </label>
+  {% if errors %}<p class="muted form-hint">Pick the picture again if you chose one, since it isn't kept when something needs fixing.</p>{% endif %}
+  {% if platform.picture_id %}
+  <div class="current-picture">
+    <img class="platform-thumb" src="/uploads/{{ platform.picture_id }}" alt="Current profile picture">
+    <label class="check"><input type="checkbox" name="remove_picture" value="true"> Remove this picture</label>
+  </div>
+  {% endif %}
   <div class="actions">
     <button class="primary">Save</button>
   </div>

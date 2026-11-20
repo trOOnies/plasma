@@ -8,7 +8,7 @@ import pytest
 
 from conftest import movie, series
 from plasma import library, web
-from plasma.models import Details, Kind, Ownership, PlatformInput, Status, TitleInput
+from plasma.models import EpisodeDetails, Kind, Ownership, PlatformInput, Status, TitleInput
 
 
 def add(conn, data) -> int:
@@ -433,7 +433,8 @@ def test_season_page_invalid_details_save_nothing(client, conn):
 def test_season_page_lists_episodes_and_links_to_them(client, conn):
     title_id = add(conn, series(seasons=(2, 2, 1)))
     with conn:
-        library.update_episode(conn, title_id, 2, 1, Details(duration=45, description="Plot"))
+        data = EpisodeDetails(duration=45, description="Plot")
+        library.update_episode(conn, title_id, 2, 1, data)
     page = client.get(f"/titles/{title_id}/seasons/2").text
     assert f'href="/titles/{title_id}/episodes/2/1"' in page
     assert "45m" in page and "Plot" in page
@@ -454,7 +455,7 @@ def test_season_page_buttons_stay_on_the_season_page(client, conn):
 
 def test_episode_page(client, conn):
     title_id = add(conn, series(seasons=(2, 2)))
-    data = Details(duration=45, release_date="2024-03-02", description="Plot")
+    data = EpisodeDetails(duration=45, release_date="2024-03-02", description="Plot")
     with conn:
         library.update_episode(conn, title_id, 1, 2, data)
     page = client.get(f"/titles/{title_id}/episodes/1/2").text
@@ -521,7 +522,7 @@ def test_home_links_an_episode_release_to_its_page(client, conn):
     title_id = add(conn, series(seasons=(1, 1)))
     with conn:
         soon = date.today() + timedelta(days=5)
-        library.update_episode(conn, title_id, 2, 1, Details(release_date=soon))
+        library.update_episode(conn, title_id, 2, 1, EpisodeDetails(release_date=soon))
     page = client.get("/").text
     assert f'href="/titles/{title_id}/episodes/2/1"' in page and "S02E01" in page
 
@@ -1533,3 +1534,83 @@ def test_goodbye_page_uses_the_picked_theme(client, monkeypatch):
     monkeypatch.setattr(web, "stop_server", lambda: None)
     client.post("/theme", data={"theme": "light"})
     assert '<html lang="en" data-theme="light">' in client.post("/exit").text
+
+
+PNG = bytes.fromhex(
+    "89504e470d0a1a0a0000000d4948445200000001000000010806000000"
+    "1f15c4890000000d4944415478da63f8cfc0f01f0005000201a5f4e5a90000000049454e44ae426082"
+)
+
+
+def test_episode_name_is_saved_and_shown(client, conn):
+    title_id = add(conn, series(seasons=(2,)))
+    url = f"/titles/{title_id}/episodes/1/1"
+    client.post(f"{url}/details", data={"name": "Pilot"})
+    assert library.get_episode(conn, title_id, 1, 1)["name"] == "Pilot"
+    assert "<h1>Pilot " in client.get(url).text
+    assert 'value="Pilot"' in client.get(f"{url}/edit").text
+    season = client.get(f"/titles/{title_id}/seasons/1").text
+    assert ">Pilot</a>" in season and ">Episode 2</a>" in season
+    assert "S01E01 · Pilot" in client.get(f"/titles/{title_id}").text
+
+
+def test_season_edit_saves_episode_names(client, conn):
+    title_id = add(conn, series(seasons=(2,)))
+    form = {"episodes": "2", "name_1": "Pilot", "name_2": "Second"}
+    client.post(f"/titles/{title_id}/seasons/1/details", data=form)
+    assert library.get_episode(conn, title_id, 1, 2)["name"] == "Second"
+    assert 'value="Pilot"' in client.get(f"/titles/{title_id}/seasons/1/edit").text
+
+
+def test_clearing_an_episode_name_keeps_import_from_refilling_it(client, conn):
+    title_id = add(conn, series(seasons=(1,)))
+    url = f"/titles/{title_id}/episodes/1/1/details"
+    client.post(url, data={"name": "Pilot"})
+    client.post(url, data={"name": ""})
+    with conn:
+        library.fill_episode_blanks(conn, title_id, 1, 1, EpisodeDetails(name="Pilot"))
+    assert library.get_episode(conn, title_id, 1, 1)["name"] == ""
+
+
+def test_platform_picture_can_be_added_shown_and_removed(client, conn):
+    files = {"picture": ("n.png", PNG, "image/png")}
+    form = {"name": "Netflix", "kind": "streaming"}
+    response = client.post("/platforms", data=form, files=files)
+    assert response.headers["location"] == "/platforms/1"
+    picture_id = library.get_platform(conn, 1)["picture_id"]
+    src = f'src="/uploads/{picture_id}"'
+    listing = client.get("/platforms").text
+    assert f'<img class="platform-icon" {src}' in listing
+    assert src in client.get("/platforms/1").text
+    assert client.get(f"/uploads/{picture_id}").content == PNG
+    form = {"name": "Netflix", "kind": "streaming", "remove_picture": "true"}
+    client.post("/platforms/1", data=form)
+    assert library.get_platform(conn, 1)["picture_id"] is None
+    assert client.get(f"/uploads/{picture_id}").status_code == 404
+
+
+def test_platform_picture_shows_instead_of_its_info_image(client, conn):
+    with conn:
+        library.fill_platform(conn, PlatformInput(name="Netflix", image="n.png"))
+    files = {"picture": ("n.png", PNG, "image/png")}
+    client.post("/platforms/1", data={"name": "Netflix", "kind": "streaming"}, files=files)
+    with conn:
+        library.fill_platform(conn, PlatformInput(name="Netflix", image="n.png"))
+    page = client.get("/platforms/1").text
+    assert "/uploads/" in page and "/images/platform/n.png" not in page
+
+
+def test_platform_rejects_a_file_that_is_not_a_picture(client, conn):
+    files = {"picture": ("n.png", b"nope", "image/png")}
+    form = {"name": "Netflix", "kind": "streaming"}
+    response = client.post("/platforms", data=form, files=files)
+    assert response.status_code == 422 and "Picture:" in response.text
+    assert library.list_platforms(conn) == []
+
+
+def test_deleting_a_platform_drops_its_picture(client, conn):
+    files = {"picture": ("n.png", PNG, "image/png")}
+    client.post("/platforms", data={"name": "Netflix", "kind": "streaming"}, files=files)
+    picture_id = library.get_platform(conn, 1)["picture_id"]
+    client.post("/platforms/1/delete")
+    assert client.get(f"/uploads/{picture_id}").status_code == 404

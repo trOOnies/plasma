@@ -13,7 +13,7 @@ Personal tracker for TV series, movies, games and the influencers you follow. A 
 - See what to watch next on the home page, and search, filter and page through the library.
 - Keep a duration, release date and description for every movie and episode.
 - See what's upcoming and what just came out on the home page.
-- Keep one central list of platforms, split into Streaming Platforms and Game Consoles, and record where each title can be watched or played.
+- Keep one central list of platforms, split into Streaming Platforms and Game Consoles, and record where each title can be watched or played. Give each platform a profile picture on its page, shown there and next to its name on the Platforms tab.
 - Browse the Series, Movies and Games tabs as a grid of images. Mark favorites, which go to the top of their tab, and show an image on each title's and platform's page.
 - Load your titles from YAML files in `info/`.
 - Export your watch statuses and ratings to a small file, and import such a file on any machine.
@@ -169,6 +169,7 @@ series:
     rating: 5
     episodes:                       # Optional details for any episode.
       S01E01:
+        name: The Target              # The name the show gave it.
         duration: 60
         rating: 4
         release_date: 2002-06-02
@@ -212,9 +213,9 @@ That covers taking things away too. A field you emptied stays empty, and a title
 A repeat import does these things and nothing else:
 
 - Adds new titles, except ones you deleted or renamed in the app.
-- Adds new platforms, except ones you deleted or renamed in the app, fills in a platform's blank `url` or `release_year` and sets its `image`. A platform that already exists keeps its type, which you can change on its page.
+- Adds new platforms, except ones you deleted or renamed in the app, fills in a platform's blank `url` or `release_year` and sets its `image`, though a profile picture added in the app is shown instead. A platform that already exists keeps its type, which you can change on its page.
 - Adds episodes for longer `seasons` lists, unless you removed them in the app and the list doesn't go past them. A completed series goes back to watching.
-- Fills in a rating, age restriction, duration, hours played, producer, franchise, release date, description, notes, genres or platforms that are still blank, for titles and episodes, unless you emptied them in the app.
+- Fills in a rating, age restriction, duration, hours played, producer, franchise, release date, episode name, description, notes, genres or platforms that are still blank, for titles and episodes, unless you emptied them in the app.
 - Turns on `multiplayer`, with its `multiplayer_status`, for a game where neither the app nor an earlier import has set it. If that entry also says `singleplayer: false`, singleplayer goes off too, unless the game already has a status for it.
 - Sets the `image`, replacing any previous one. Images can only be set from `info/`.
 

@@ -20,6 +20,9 @@
   {% for row in rows %}
   <div class="episode-row">
     <span class="code">{{ row | episode_code }}</span>
+    <label>Name
+      <input name="name_{{ row.number }}" value="{{ row.name }}" maxlength="200" placeholder="Episode {{ row.number }}">
+    </label>
     <label>Duration (minutes)
       <input name="duration_{{ row.number }}" type="number" min="1" max="6000" value="{{ row.duration }}">
     </label>

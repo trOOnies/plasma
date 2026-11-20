@@ -13,6 +13,9 @@
 {% endif %}
 
 <form class="stacked" method="post" action="/titles/{{ title.id }}/episodes/{{ episode.season }}/{{ episode.number }}/details">
+  <label>Name (optional)
+    <input name="name" value="{{ form.name }}" maxlength="200" placeholder="Episode {{ episode.number }}">
+  </label>
   <div class="field-row">
     <label>Duration (minutes)
       <input name="duration" type="number" min="1" max="6000" value="{{ form.duration }}">

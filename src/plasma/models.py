@@ -185,6 +185,20 @@ class Details(BaseModel):
         return "" if value is None else value
 
 
+class EpisodeDetails(Details):
+    """An episode's details, which can include the name its producers gave it."""
+
+    # Numbers become strings so a YAML `name: 1984` is a name, not an error.
+    model_config = ConfigDict(coerce_numbers_to_str=True)
+
+    name: str = Field(default="", max_length=200)
+
+    @field_validator("name", mode="before")
+    @classmethod
+    def none_name_is_blank(cls, value: Any) -> Any:
+        return "" if value is None else value
+
+
 class TitleInput(Details):
     # Numbers become strings so a YAML `name: 1917` is the film, not an error.
     model_config = ConfigDict(coerce_numbers_to_str=True)
@@ -347,7 +361,7 @@ class ImportEntry(TitleInput):
     watched_through: tuple[int, int] | None = None
     image: str | None = None
     ownership: Ownership = Ownership.NONE
-    episodes: dict[tuple[int, int], Details] = Field(default_factory=dict)
+    episodes: dict[tuple[int, int], EpisodeDetails] = Field(default_factory=dict)
     platforms: list[Annotated[str, Field(min_length=1, max_length=100)]] = Field(
         default_factory=list
     )

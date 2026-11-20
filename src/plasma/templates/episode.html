@@ -1,12 +1,12 @@
 {% extends "base.html" %}
 {% from "_macros.html" import stars %}
-{% block title %}{{ episode | episode_code }} · {{ title.name }} · Plasma{% endblock %}
+{% block title %}{{ episode | episode_code }}{% if episode.name %} {{ episode.name }}{% endif %} · {{ title.name }} · Plasma{% endblock %}
 {% block content %}
 <nav class="breadcrumbs" aria-label="Breadcrumb">
   <a href="/titles/{{ title.id }}">{{ title.name }}</a><span>›</span><a href="/titles/{{ title.id }}/seasons/{{ episode.season }}">Season {{ episode.season }}</a>
 </nav>
 <div class="title-head">
-  <h1>Episode {{ episode.number }} <span class="muted">{{ episode | episode_code }}</span></h1>
+  <h1>{{ episode.name or "Episode %d" % episode.number }} <span class="muted">{{ episode | episode_code }}</span></h1>
   <div class="actions">
     <form method="post" action="/titles/{{ title.id }}/episodes/{{ episode.season }}/{{ episode.number }}">
       <input type="hidden" name="back" value="episode">

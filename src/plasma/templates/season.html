@@ -32,7 +32,7 @@
               aria-label="{{ episode | episode_code }}"
               title="{{ episode | episode_tooltip }}">{{ episode.number }}</button>
       <div class="episode-info">
-        <a href="/titles/{{ title.id }}/episodes/{{ episode.season }}/{{ episode.number }}">Episode {{ episode.number }}</a>
+        <a href="/titles/{{ title.id }}/episodes/{{ episode.season }}/{{ episode.number }}">{{ episode.name or "Episode %d" % episode.number }}</a>
         <span class="muted">{% if episode.duration %}{{ episode.duration | duration }}{% endif %}{% if episode.duration and episode.release_date %} · {% endif %}{% if episode.release_date %}{{ episode.release_date | long_date }}{% endif %}</span>
         {% if episode.description %}<p>{{ episode.description }}</p>{% endif %}
       </div>
