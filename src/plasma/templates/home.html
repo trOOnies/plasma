@@ -31,7 +31,8 @@
 {% if continuing %}
 <ul class="cards">
   {% for title, episode in continuing %}
-  <li class="card">
+  <li class="card{% if title.image %} has-cover{% endif %}">
+    {% if title.image %}<img class="card-cover" src="/images/{{ title.kind }}/{{ title.image | urlencode }}" alt="" loading="lazy">{% endif %}
     <a class="card-title" href="/titles/{{ title.id }}">{{ title.name }}</a>
     {{ progress(title) }}
     <p class="muted">

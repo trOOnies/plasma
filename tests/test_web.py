@@ -495,6 +495,22 @@ def test_home_links_to_the_next_episode(client, conn):
     assert f'href="/titles/{title_id}/episodes/1/2"' in client.get("/").text
 
 
+def test_home_continue_card_shows_the_series_cover_only_when_it_has_one(client, conn):
+    covered = add(conn, series("Covered", seasons=(2,)))
+    bare = add(conn, series("Bare", seasons=(2,)))
+    with conn:
+        library.set_image(conn, covered, "my show.jpg")
+    client.post(f"/titles/{covered}/episodes/1/1")
+    client.post(f"/titles/{bare}/episodes/1/1")
+
+    cards = client.get("/").text.split('<ul class="cards">')[1].split("</ul>")[0].split("<li ")[1:]
+    covered_card = next(card for card in cards if "Covered" in card)
+    bare_card = next(card for card in cards if "Bare" in card)
+    assert 'class="card has-cover"' in covered_card
+    assert '<img class="card-cover" src="/images/series/my%20show.jpg"' in covered_card
+    assert 'class="card"' in bare_card and "card-cover" not in bare_card
+
+
 def test_nav_order_and_no_library_tab(client):
     page = client.get("/").text
     nav = page.split("<nav>")[1].split("</nav>")[0]
