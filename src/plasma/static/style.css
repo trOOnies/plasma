@@ -242,7 +242,7 @@ button.danger { background: none; border-color: var(--danger); color: var(--dang
   border-radius: 8px;
 }
 
-/* A Continue watching card shows its series' cover in greyscale behind the text, under a
+/* A Continue watching card shows the show's cover in greyscale behind the text, under a
    veil of the card's own color so the text stays readable in either theme. */
 .card.has-cover { position: relative; isolation: isolate; overflow: hidden; }
 .card-cover {
@@ -597,7 +597,7 @@ button.star.filled svg { fill: currentColor; }
 .stars:hover button.star svg { fill: currentColor; }
 .stars button.star:hover ~ button.star svg { fill: none; }
 .episode-rows .stars { margin: 0 0 0 auto; }
-.franchise-pager { margin: 8px 0; }
+.saga-pager { margin: 8px 0; }
 
 .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 4px 0; }
 .meta:empty { display: none; }

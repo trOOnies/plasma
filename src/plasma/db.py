@@ -9,7 +9,7 @@ from plasma.models import PlatformKind, guess_platform_kind
 
 DEFAULT_PATH = Path("local/plasma.db")
 
-SCHEMA_VERSION = 13
+SCHEMA_VERSION = 14
 
 MULTIPLAYER_STATUS_COLUMN = """TEXT NOT NULL DEFAULT 'none'
         CHECK (multiplayer_status IN ('none', 'planned', 'watching', 'dropped'))"""
@@ -24,7 +24,7 @@ OWNERSHIP_COLUMN = """TEXT NOT NULL DEFAULT 'none'
 
 TITLES_COLUMNS = f"""
     id INTEGER PRIMARY KEY,
-    kind TEXT NOT NULL CHECK (kind IN ('movie', 'series', 'game')),
+    kind TEXT NOT NULL CHECK (kind IN ('movie', 'show', 'game')),
     name TEXT NOT NULL,
     year INTEGER,
     status TEXT NOT NULL DEFAULT 'none'
@@ -38,7 +38,7 @@ TITLES_COLUMNS = f"""
     release_date TEXT,
     hours_played INTEGER,
     producer TEXT NOT NULL DEFAULT '',
-    franchise TEXT NOT NULL DEFAULT '',
+    saga TEXT NOT NULL DEFAULT '',
     description TEXT NOT NULL DEFAULT '',
     notes TEXT NOT NULL DEFAULT '',
     favorite INTEGER NOT NULL DEFAULT 0,
@@ -204,7 +204,7 @@ ADDED_COLUMNS = {
         "multiplayer": "INTEGER",
         "multiplayer_status": MULTIPLAYER_STATUS_COLUMN,
         "age_restriction": AGE_RESTRICTION_COLUMN,
-        "franchise": "TEXT NOT NULL DEFAULT ''",
+        "saga": "TEXT NOT NULL DEFAULT ''",
     },
     "platforms": {
         "kind": PLATFORM_KIND_COLUMN,
@@ -221,10 +221,12 @@ ADDED_COLUMNS = {
     },
 }
 
+SHOW_KIND = "CASE kind WHEN 'series' THEN 'show' ELSE kind END"
+
 COPIED_COLUMNS = (
     "id, kind, name, year, duration, release_date, hours_played, producer,"
     " description, notes, favorite, image, watched_on, updated_at,"
-    " singleplayer, multiplayer, multiplayer_status, age_restriction, franchise"
+    " singleplayer, multiplayer, multiplayer_status, age_restriction, saga"
 )
 
 
@@ -280,16 +282,31 @@ def _rebuild_titles(conn: sqlite3.Connection, version: int) -> None:
     what the user chose and becomes none. Later versions keep it, as a real choice.
 
     Before version 7 ratings went up to 10, not 5, and a game was either owned or not.
+
+    Before version 14 a show was called a series.
     """
     status = "CASE status WHEN 'planned' THEN 'none' ELSE status END" if version < 1 else "status"
+    rating = "(rating + 1) / 2" if version < 7 else "rating"
+    ownership = "CASE WHEN owned THEN 'owned' ELSE 'none' END" if version < 7 else "ownership"
+    copied = COPIED_COLUMNS.replace("id, kind,", f"id, {SHOW_KIND},", 1)
     conn.execute(f"CREATE TABLE titles_new ({TITLES_COLUMNS})")
     conn.execute(
         f"INSERT INTO titles_new ({COPIED_COLUMNS}, status, rating, ownership)"
-        f" SELECT {COPIED_COLUMNS}, {status}, (rating + 1) / 2,"
-        " CASE WHEN owned THEN 'owned' ELSE 'none' END FROM titles"
+        f" SELECT {copied}, {status}, {rating}, {ownership} FROM titles"
     )
     conn.execute("DROP TABLE titles")
     conn.execute("ALTER TABLE titles_new RENAME TO titles")
+
+
+def _rename_to_show_and_saga(conn: sqlite3.Connection) -> None:
+    """Version 14 renamed series to show and franchise to saga, wherever they are stored."""
+    columns = {row["name"] for row in conn.execute("PRAGMA table_info(titles)")}
+    if "franchise" in columns:
+        conn.execute("ALTER TABLE titles RENAME COLUMN franchise TO saga")
+    if _has_table(conn, "removed_entries"):
+        conn.execute(f"UPDATE removed_entries SET kind = {SHOW_KIND}")
+    if _has_table(conn, "cleared_fields"):
+        conn.execute("UPDATE cleared_fields SET field = 'saga' WHERE field = 'franchise'")
 
 
 def _sort_platforms(conn: sqlite3.Connection) -> None:
@@ -331,8 +348,10 @@ def _upgrade(conn: sqlite3.Connection) -> None:
             version = _version(conn)
             if version >= SCHEMA_VERSION:
                 return
+            if version < 14:
+                _rename_to_show_and_saga(conn)
             _add_missing_columns(conn)
-            if version < 7:
+            if version < 14:
                 _rebuild_titles(conn, version)
             if version < 5 and _has_table(conn, "title_platforms"):
                 _sort_platforms(conn)

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_macros.html" import status_label %}
-{% set series = form.kind == "series" %}
+{% set show = form.kind == "show" %}
 {% set game = form.kind == "game" %}
 {% set platform_kind = "console" if game else "streaming" %}
 {% block title %}{{ "Edit" if title_id else "Add" }} · Plasma{% endblock %}
@@ -22,12 +22,12 @@
   <label>Producer
     <input name="producer" value="{{ form.producer }}" maxlength="200">
   </label>
-  <label>Franchise
-    <input name="franchise" value="{{ form.franchise }}" maxlength="200" list="franchises">
-    <small class="muted">Titles of this type with the same franchise link to each other in release order.</small>
+  <label>Saga
+    <input name="saga" value="{{ form.saga }}" maxlength="200" list="sagas">
+    <small class="muted">Titles of this type with the same saga link to each other in release order.</small>
   </label>
-  <datalist id="franchises">
-    {% for franchise in franchises %}<option value="{{ franchise }}"></option>{% endfor %}
+  <datalist id="sagas">
+    {% for saga in sagas %}<option value="{{ saga }}"></option>{% endfor %}
   </datalist>
   <div class="field-row">
     <label>Year
@@ -86,12 +86,12 @@
     {% endfor %}
   </fieldset>
 
-  {% if series %}
+  {% if show %}
   <label>Release date
     <input name="release_date" type="date" value="{{ form.release_date }}">
-    <small class="muted">When the series first came out. For a new season, set a date on its first episode.</small>
+    <small class="muted">When the show first came out. For a new season, set a date on its first episode.</small>
   </label>
-  {% if not title_id %}<p class="muted">Save the series first, then add its seasons from its page.</p>{% endif %}
+  {% if not title_id %}<p class="muted">Save the show first, then add its seasons from its page.</p>{% endif %}
   {% else %}
   <div class="field-row">
     <label>Release date

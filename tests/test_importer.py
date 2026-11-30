@@ -20,7 +20,7 @@ movie:
     status: completed
     watched_on: 2024-03-02
     rating: 4
-series:
+show:
   - name: Show
     year: 2020
     seasons: [3, 2]
@@ -38,9 +38,9 @@ def test_import_creates_titles_with_progress(conn, tmp_path):
 
     film = library.find_title(conn, Kind.MOVIE, "1917", 2019)
     assert film["watched_on"] == "2024-03-02"
-    show = library.find_title(conn, Kind.SERIES, "show", 2020)
+    show = library.find_title(conn, Kind.SHOW, "show", 2020)
     assert (show["status"], show["episodes_watched"]) == ("watching", 3)
-    done = library.find_title(conn, Kind.SERIES, "Done", None)
+    done = library.find_title(conn, Kind.SHOW, "Done", None)
     assert (done["status"], done["episodes_watched"]) == ("completed", 2)
 
 
@@ -60,32 +60,32 @@ def test_reimport_changes_nothing(conn, tmp_path):
 def test_reimport_keeps_changes_made_in_the_app(conn, tmp_path):
     path = write(tmp_path, FILE)
     importer.import_paths(conn, [path])
-    show = library.find_title(conn, Kind.SERIES, "Show", 2020)
+    show = library.find_title(conn, Kind.SHOW, "Show", 2020)
     library.toggle_episode(conn, show["id"], 1, 3)
     conn.execute("UPDATE titles SET rating = 4, notes = 'Mine' WHERE id = ?", (show["id"],))
 
     importer.import_paths(conn, [path])
 
-    show = library.find_title(conn, Kind.SERIES, "Show", 2020)
+    show = library.find_title(conn, Kind.SHOW, "Show", 2020)
     assert (show["episodes_watched"], show["rating"], show["notes"]) == (2, 4, "Mine")
 
 
-def test_reimport_adds_a_new_season_and_reopens_the_series(conn, tmp_path):
+def test_reimport_adds_a_new_season_and_reopens_the_show(conn, tmp_path):
     importer.import_paths(conn, [write(tmp_path, FILE)])
-    updated = write(tmp_path, "series:\n  - name: Done\n    seasons: [2, 4]\n", "more.yaml")
+    updated = write(tmp_path, "show:\n  - name: Done\n    seasons: [2, 4]\n", "more.yaml")
 
     result = importer.import_paths(conn, [updated])
 
     assert result.updated == 1
-    done = library.find_title(conn, Kind.SERIES, "Done", None)
+    done = library.find_title(conn, Kind.SHOW, "Done", None)
     assert (done["status"], done["episodes_watched"], done["episodes_total"]) == ("watching", 2, 6)
 
 
 def test_reimport_never_removes_episodes(conn, tmp_path):
     importer.import_paths(conn, [write(tmp_path, FILE)])
-    shorter = write(tmp_path, "series:\n  - name: Done\n    seasons: [1]\n", "less.yaml")
+    shorter = write(tmp_path, "show:\n  - name: Done\n    seasons: [1]\n", "less.yaml")
     importer.import_paths(conn, [shorter])
-    assert library.find_title(conn, Kind.SERIES, "Done", None)["episodes_total"] == 2
+    assert library.find_title(conn, Kind.SHOW, "Done", None)["episodes_total"] == 2
 
 
 def test_reimport_fills_blank_rating_and_notes(conn, tmp_path):
@@ -135,7 +135,7 @@ def test_duration_and_episode_details_are_imported(conn, tmp_path):
 movie:
   - name: Film
     duration: 120
-series:
+show:
   - name: Show
     seasons: [2]
     episodes:
@@ -145,15 +145,15 @@ series:
 """
     importer.import_paths(conn, [write(tmp_path, text)])
     assert library.find_title(conn, Kind.MOVIE, "Film", None)["duration"] == 120
-    show = library.find_title(conn, Kind.SERIES, "Show", None)
+    show = library.find_title(conn, Kind.SHOW, "Show", None)
     episode = library.episodes_by_season(conn, show["id"])[1][1]
     assert (episode["duration"], episode["description"]) == (45, "Plot")
 
 
 def test_reimport_fills_blank_episode_details_for_a_new_season(conn, tmp_path):
-    importer.import_paths(conn, [write(tmp_path, "series:\n  - name: Show\n    seasons: [1]\n")])
+    importer.import_paths(conn, [write(tmp_path, "show:\n  - name: Show\n    seasons: [1]\n")])
     text = """
-series:
+show:
   - name: Show
     seasons: [1, 1]
     episodes:
@@ -162,13 +162,13 @@ series:
 """
     assert importer.import_paths(conn, [write(tmp_path, text)]).updated == 1
     assert importer.import_paths(conn, [write(tmp_path, text)]).unchanged == 1
-    show = library.find_title(conn, Kind.SERIES, "Show", None)
+    show = library.find_title(conn, Kind.SHOW, "Show", None)
     assert library.episodes_by_season(conn, show["id"])[2][0]["duration"] == 45
 
 
 def test_reimport_keeps_episode_details_edited_in_the_app(conn, tmp_path):
     text = """
-series:
+show:
   - name: Show
     seasons: [1]
     episodes:
@@ -176,7 +176,7 @@ series:
         duration: 45
 """
     importer.import_paths(conn, [write(tmp_path, text)])
-    show = library.find_title(conn, Kind.SERIES, "Show", None)
+    show = library.find_title(conn, Kind.SHOW, "Show", None)
     library.update_episode(conn, show["id"], 1, 1, EpisodeDetails(duration=50))
     importer.import_paths(conn, [write(tmp_path, text)])
     assert library.episodes_by_season(conn, show["id"])[1][0]["duration"] == 50
@@ -188,7 +188,7 @@ movie:
   - name: Film
     release_date: 2026-11-20
     platforms: [Netflix, Hulu]
-series:
+show:
   - name: Show
     seasons: [1]
     episodes:
@@ -199,7 +199,7 @@ series:
     film = library.find_title(conn, Kind.MOVIE, "Film", None)
     assert film["release_date"] == "2026-11-20"
     assert [p["name"] for p in library.title_platforms(conn, film["id"])] == ["Hulu", "Netflix"]
-    show = library.find_title(conn, Kind.SERIES, "Show", None)
+    show = library.find_title(conn, Kind.SHOW, "Show", None)
     assert library.episodes_by_season(conn, show["id"])[1][0]["release_date"] == "2026-12-25"
 
 
@@ -318,7 +318,7 @@ def test_same_title_in_two_files_imports_once(conn, tmp_path):
         ("movie:\n  - Film\n", "expected a mapping"),
         ("movie:\n  - year: 2000\n", "movie[0]: name"),
         ("movie:\n  - name: Film\n    rating: 11\n", "movie[0]: rating"),
-        ("series:\n  - name: Show\n    seasons: [2]\n    watched_through: S09E01\n", "series[0]"),
+        ("show:\n  - name: Show\n    seasons: [2]\n    watched_through: S09E01\n", "show[0]"),
     ],
 )
 def test_bad_input_is_reported(conn, tmp_path, text, message):
@@ -356,9 +356,9 @@ def test_main_reports_errors(tmp_path, db_path, monkeypatch, capsys):
 
 
 def full_layout(tmp_path):
-    for folder in ("movie", "series", "game", "platform"):
+    for folder in ("movie", "show", "game", "platform"):
         (tmp_path / "images" / folder).mkdir(parents=True)
-    for name in ("movie", "series", "game", "platform"):
+    for name in ("movie", "show", "game", "platform"):
         (tmp_path / f"{name}.yaml").touch()
 
 
@@ -369,11 +369,11 @@ def test_ensure_inputs_creates_a_missing_folder_and_files_empty(tmp_path):
         info,
         images,
         images / "movie",
-        images / "series",
+        images / "show",
         images / "game",
         images / "platform",
         info / "movie.yaml",
-        info / "series.yaml",
+        info / "show.yaml",
         info / "game.yaml",
         info / "platform.yaml",
     ]
@@ -384,8 +384,8 @@ def test_ensure_inputs_only_creates_what_is_missing(tmp_path):
     full_layout(tmp_path)
     assert importer.ensure_inputs(tmp_path) == []
     (tmp_path / "game.yaml").unlink()
-    (tmp_path / "images" / "series").rmdir()
-    created = [tmp_path / "images" / "series", tmp_path / "game.yaml"]
+    (tmp_path / "images" / "show").rmdir()
+    created = [tmp_path / "images" / "show", tmp_path / "game.yaml"]
     assert importer.ensure_inputs(tmp_path) == created
 
 
@@ -417,9 +417,9 @@ def test_seed_loads_demo_file_and_is_repeatable(conn, db_path, monkeypatch, caps
     assert seed.main() == 0
     assert "13 already present" in capsys.readouterr().out
     assert len(library.list_titles(conn)) == 13
-    wire = library.find_title(conn, Kind.SERIES, "The Wire", 2002)
+    wire = library.find_title(conn, Kind.SHOW, "The Wire", 2002)
     assert (wire["status"], wire["episodes_watched"]) == ("watching", 17)
-    lost = library.find_title(conn, Kind.SERIES, "Lost", 2004)
+    lost = library.find_title(conn, Kind.SHOW, "Lost", 2004)
     assert lost["status"] == "dropped"
 
 
@@ -560,7 +560,7 @@ game_console:
 def test_files_are_split_by_section(conn, tmp_path):
     paths = [
         write(tmp_path, "movie:\n  - name: Film\n", "movie.yaml"),
-        write(tmp_path, "series:\n  - name: Show\n", "series.yaml"),
+        write(tmp_path, "show:\n  - name: Show\n", "show.yaml"),
         write(tmp_path, "game:\n  - name: Play\n", "game.yaml"),
     ]
     assert importer.import_paths(conn, paths).added == 3
@@ -604,11 +604,11 @@ def test_reimport_replaces_a_platform_image(conn, tmp_path):
     assert library.list_platforms(conn)[0]["image"] == "n.png"
 
 
-def test_import_reads_franchise_and_episode_rating(conn, tmp_path):
+def test_import_reads_saga_and_episode_rating(conn, tmp_path):
     text = """
-series:
+show:
   - name: Show
-    franchise: Saga
+    saga: Saga
     seasons: [2]
     episodes:
       S01E02:
@@ -616,24 +616,24 @@ series:
 """
     importer.import_paths(conn, [write(tmp_path, text)])
     title = library.list_titles(conn)[0]
-    assert title["franchise"] == "Saga"
+    assert title["saga"] == "Saga"
     assert library.get_episode(conn, title["id"], 1, 2)["rating"] == 4
 
 
-def test_reimport_fills_a_blank_franchise_and_episode_rating(conn, tmp_path):
-    importer.import_paths(conn, [write(tmp_path, "series:\n  - name: Show\n    seasons: [1]\n")])
+def test_reimport_fills_a_blank_saga_and_episode_rating(conn, tmp_path):
+    importer.import_paths(conn, [write(tmp_path, "show:\n  - name: Show\n    seasons: [1]\n")])
     text = """
-series:
+show:
   - name: Show
     seasons: [1]
-    franchise: Saga
+    saga: Saga
     episodes:
       S01E01:
         rating: 2
 """
     assert importer.import_paths(conn, [write(tmp_path, text)]).updated == 1
     title = library.list_titles(conn)[0]
-    assert title["franchise"] == "Saga"
+    assert title["saga"] == "Saga"
     assert library.get_episode(conn, title["id"], 1, 1)["rating"] == 2
 
 
@@ -682,7 +682,7 @@ game:
     notes: Mine
     genres: [RPG]
     platforms: [Steam]
-series:
+show:
   - name: Show
     seasons: [3, 2]
     episodes:
@@ -772,7 +772,7 @@ def test_reimport_treats_a_change_of_capitals_as_the_same_title(conn, tmp_path):
 
 def test_reimport_does_not_bring_back_a_deleted_season(conn, tmp_path):
     path = imported(conn, tmp_path)
-    show = library.find_title(conn, Kind.SERIES, "Show", None)["id"]
+    show = library.find_title(conn, Kind.SHOW, "Show", None)["id"]
     library.delete_last_season(conn, show)
     importer.import_paths(conn, [path])
     assert library.season_counts(conn, show) == [3]
@@ -780,7 +780,7 @@ def test_reimport_does_not_bring_back_a_deleted_season(conn, tmp_path):
 
 def test_reimport_does_not_bring_back_removed_episodes(conn, tmp_path):
     path = imported(conn, tmp_path)
-    show = library.find_title(conn, Kind.SERIES, "Show", None)["id"]
+    show = library.find_title(conn, Kind.SHOW, "Show", None)["id"]
     library.resize_season(conn, show, 1, 2)
     importer.import_paths(conn, [path])
     assert library.season_counts(conn, show) == [2, 2]
@@ -788,16 +788,16 @@ def test_reimport_does_not_bring_back_removed_episodes(conn, tmp_path):
 
 def test_reimport_can_grow_a_trimmed_season_past_what_was_removed(conn, tmp_path):
     imported(conn, tmp_path)
-    show = library.find_title(conn, Kind.SERIES, "Show", None)["id"]
+    show = library.find_title(conn, Kind.SHOW, "Show", None)["id"]
     library.resize_season(conn, show, 1, 2)
-    longer = "series:\n  - name: Show\n    seasons: [5, 2]\n"
+    longer = "show:\n  - name: Show\n    seasons: [5, 2]\n"
     importer.import_paths(conn, [write(tmp_path, longer, "longer.yaml")])
     assert library.season_counts(conn, show) == [5, 2]
 
 
 def test_reimport_keeps_episode_details_cleared_in_the_app(conn, tmp_path):
     path = imported(conn, tmp_path)
-    show = library.find_title(conn, Kind.SERIES, "Show", None)["id"]
+    show = library.find_title(conn, Kind.SHOW, "Show", None)["id"]
     library.update_episode(conn, show, 1, 1, EpisodeDetails())
     library.set_episode_rating(conn, show, 1, 1, None)
     importer.import_paths(conn, [path])

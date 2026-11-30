@@ -12,7 +12,7 @@
 
 {% macro pencil() %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M14 8l3 3"/></svg>{% endmacro %}
 
-{% macro kind_icon(kind) %}{% set label = {"movie": "Movie", "series": "Series", "game": "Game"}[kind] %}<span class="kind-icon" role="img" aria-label="{{ label }}" title="{{ label }}"><svg viewBox="0 0 24 24" aria-hidden="true">{% if kind == "movie" %}<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 4v16M16 4v16M3 9h5M3 15h5M16 9h5M16 15h5"/>{% elif kind == "series" %}<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 3l4 4 4-4"/>{% else %}<path d="M7 7h10a5 5 0 0 1 5 5v2a3.5 3.5 0 0 1-6.3 2.1L15 15H9l-.7 1.1A3.5 3.5 0 0 1 2 14v-2a5 5 0 0 1 5-5z"/><path d="M8 9.5v3M6.5 11h3M15.5 10h.01M17.5 12h.01"/>{% endif %}</svg></span>{% endmacro %}
+{% macro kind_icon(kind) %}{% set label = {"movie": "Movie", "show": "Show", "game": "Game"}[kind] %}<span class="kind-icon" role="img" aria-label="{{ label }}" title="{{ label }}"><svg viewBox="0 0 24 24" aria-hidden="true">{% if kind == "movie" %}<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 4v16M16 4v16M3 9h5M3 15h5M16 9h5M16 15h5"/>{% elif kind == "show" %}<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 3l4 4 4-4"/>{% else %}<path d="M7 7h10a5 5 0 0 1 5 5v2a3.5 3.5 0 0 1-6.3 2.1L15 15H9l-.7 1.1A3.5 3.5 0 0 1 2 14v-2a5 5 0 0 1 5-5z"/><path d="M8 9.5v3M6.5 11h3M15.5 10h.01M17.5 12h.01"/>{% endif %}</svg></span>{% endmacro %}
 
 {% macro status_badges(title) %}
 {%- if title.kind == "game" and title.multiplayer -%}

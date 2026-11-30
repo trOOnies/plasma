@@ -4,7 +4,7 @@ import sqlite3
 
 import pytest
 
-from conftest import movie, series
+from conftest import movie, show
 from plasma import library, watch_data
 from plasma.db import connect
 from plasma.importer import ImportFileError, import_entries
@@ -40,7 +40,7 @@ def test_export_keeps_only_titles_with_data_and_leaves_blanks_out(conn):
     add(conn, movie("Untouched", year=2000, notes="private"))
     add(conn, movie("Seen", year=2016, status=Status.COMPLETED, rating=5, watched_on="2024-03-02"))
     data = watch_data.export(conn)
-    assert data["plasma_watch_data"] == 2
+    assert data["plasma_watch_data"] == 3
     assert data["titles"] == [
         {
             "kind": "movie",
@@ -54,7 +54,7 @@ def test_export_keeps_only_titles_with_data_and_leaves_blanks_out(conn):
 
 
 def test_export_groups_watched_episodes_and_keeps_gaps(conn):
-    title_id = add(conn, series("Show", seasons=(3, 5)))
+    title_id = add(conn, show("Show", seasons=(3, 5)))
     with conn:
         conn.execute("UPDATE episodes SET watched = 1 WHERE season = 2 AND number IN (1, 2, 5)")
         library.set_episode_rating(conn, title_id, 2, 5, 4)
@@ -65,7 +65,7 @@ def test_export_groups_watched_episodes_and_keeps_gaps(conn):
 
 
 def test_a_rated_episode_alone_is_enough_to_be_exported(conn):
-    title_id = add(conn, series("Show", seasons=(2,)))
+    title_id = add(conn, show("Show", seasons=(2,)))
     with conn:
         library.set_episode_rating(conn, title_id, 1, 2, 3)
     assert [t["name"] for t in watch_data.export(conn)["titles"]] == ["Show"]
@@ -73,7 +73,7 @@ def test_a_rated_episode_alone_is_enough_to_be_exported(conn):
 
 def test_export_can_be_loaded_into_an_empty_library(conn, tmp_path):
     add(conn, movie("Film", year=1999, status=Status.PLANNED, rating=3))
-    show = add(conn, series("Show", seasons=(2, 2), rating=4))
+    show_id = add(conn, show("Show", seasons=(2, 2), rating=4))
     add(
         conn,
         game(
@@ -84,15 +84,15 @@ def test_export_can_be_loaded_into_an_empty_library(conn, tmp_path):
         ),
     )
     with conn:
-        library.toggle_episode(conn, show, 2, 1)
-        library.set_episode_rating(conn, show, 1, 1, 5)
+        library.toggle_episode(conn, show_id, 2, 1)
+        library.set_episode_rating(conn, show_id, 1, 1, 5)
 
     other = connect(tmp_path / "other.db")
     assert apply(other, watch_data.dump(watch_data.export(conn)).encode()) == (3, 0)
 
     copied = watch_data.export(other)
     assert copied == watch_data.export(conn)
-    title = library.find_title(other, Kind.SERIES, "Show", None)
+    title = library.find_title(other, Kind.SHOW, "Show", None)
     assert title["status"] == Status.WATCHING.value
     assert library.get_episode(other, title["id"], 1, 1)["rating"] == 5
     other.close()
@@ -154,14 +154,14 @@ def test_load_blank_in_the_file_clears_and_survives_an_import(conn):
 
 
 def test_cleared_episode_rating_survives_an_import(conn):
-    title_id = add(conn, series("Show", seasons=(2,)))
+    title_id = add(conn, show("Show", seasons=(2,)))
     with conn:
         library.set_episode_rating(conn, title_id, 1, 1, 3)
-    apply(conn, file_with({"kind": "series", "name": "Show", "seasons": [2], "status": "planned"}))
+    apply(conn, file_with({"kind": "show", "name": "Show", "seasons": [2], "status": "planned"}))
     assert library.get_episode(conn, title_id, 1, 1)["rating"] is None
 
     entry = ImportEntry(
-        kind=Kind.SERIES, name="Show", seasons=[2], episodes={"S01E01": {"rating": 5}}
+        kind=Kind.SHOW, name="Show", seasons=[2], episodes={"S01E01": {"rating": 5}}
     )
     with conn:
         import_entries(conn, [entry], [])
@@ -169,13 +169,13 @@ def test_cleared_episode_rating_survives_an_import(conn):
 
 
 def test_load_overwrites_episodes_and_keeps_dates_that_stay_watched(conn):
-    title_id = add(conn, series("Show", seasons=(3,)))
+    title_id = add(conn, show("Show", seasons=(3,)))
     with conn:
         library.toggle_episode(conn, title_id, 1, 2)
     apply(
         conn,
         file_with(
-            {"kind": "series", "name": "Show", "seasons": [3], "watched": [[1, 2, 3]]},
+            {"kind": "show", "name": "Show", "seasons": [3], "watched": [[1, 2, 3]]},
         ),
     )
     assert watched(conn, title_id) == {(1, 2), (1, 3)}
@@ -186,31 +186,31 @@ def test_load_overwrites_episodes_and_keeps_dates_that_stay_watched(conn):
 
 
 def test_load_grows_seasons_and_leaves_ones_the_file_does_not_list(conn):
-    title_id = add(conn, series("Show", seasons=(2, 2)))
+    title_id = add(conn, show("Show", seasons=(2, 2)))
     with conn:
         library.mark_season(conn, title_id, 2, True)
     apply(
         conn,
-        file_with({"kind": "series", "name": "Show", "seasons": [3], "watched": [[1, 3, 3]]}),
+        file_with({"kind": "show", "name": "Show", "seasons": [3], "watched": [[1, 3, 3]]}),
     )
     assert library.season_counts(conn, title_id) == [3, 2]
     assert watched(conn, title_id) == {(1, 3), (2, 1), (2, 2)}
 
 
-def test_completed_series_without_seasons_in_the_file_marks_local_episodes(conn):
-    title_id = add(conn, series("Show", seasons=(2,)))
-    apply(conn, file_with({"kind": "series", "name": "Show", "status": "completed"}))
+def test_completed_show_without_seasons_in_the_file_marks_local_episodes(conn):
+    title_id = add(conn, show("Show", seasons=(2,)))
+    apply(conn, file_with({"kind": "show", "name": "Show", "status": "completed"}))
     assert watched(conn, title_id) == {(1, 1), (1, 2)}
     assert library.get_title(conn, title_id)["status"] == Status.COMPLETED.value
 
 
-def test_series_status_follows_episodes_when_this_machine_has_more_seasons(conn):
-    title_id = add(conn, series("Show", seasons=(2, 2)))
+def test_show_status_follows_episodes_when_this_machine_has_more_seasons(conn):
+    title_id = add(conn, show("Show", seasons=(2, 2)))
     apply(
         conn,
         file_with(
             {
-                "kind": "series",
+                "kind": "show",
                 "name": "Show",
                 "status": "completed",
                 "seasons": [2],
@@ -248,7 +248,7 @@ def test_parse_rejects_other_files(content):
 def test_parse_reports_every_invalid_title():
     content = file_with(
         {"kind": "movie", "name": "Film", "rating": 9},
-        {"kind": "series", "name": "Show", "seasons": [2], "watched": [[1, 1, 3]]},
+        {"kind": "show", "name": "Show", "seasons": [2], "watched": [[1, 1, 3]]},
         {"kind": "movie", "name": "Film", "watched": [[1, 2, 1]]},
     )
     with pytest.raises(ImportFileError) as caught:
@@ -259,7 +259,7 @@ def test_parse_reports_every_invalid_title():
 
 def test_parse_rejects_a_newer_format():
     with pytest.raises(ImportFileError):
-        watch_data.parse(b'{"plasma_watch_data": 3, "titles": []}')
+        watch_data.parse(b'{"plasma_watch_data": 4, "titles": []}')
 
 
 def test_data_page_is_in_the_navigation_and_help(client):
@@ -320,3 +320,12 @@ def test_load_without_a_file_is_explained(client):
     response = client.post("/data/load")
     assert response.status_code == 422
     assert "a Plasma watch data file" in response.text
+
+
+def test_files_before_version_3_load_a_series_as_a_show(conn):
+    old = {"kind": "series", "name": "Old", "seasons": [2]}
+    content = json.dumps({"plasma_watch_data": 2, "titles": [old]}).encode()
+    assert apply(conn, content) == (1, 0)
+    assert library.find_title(conn, Kind.SHOW, "Old", None)["episodes_total"] == 2
+    with pytest.raises(ImportFileError):
+        watch_data.parse(b'{"plasma_watch_data": 3, "titles": [{"kind": "series", "name": "New"}]}')

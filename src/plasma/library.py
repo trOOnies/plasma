@@ -7,8 +7,8 @@ A game can have a singleplayer status, held in `status` like any other title's, 
 multiplayer status of its own. The library filters and lists go by either one.
 
 A title starts with no status, and planned is only ever the user's choice. Once
-episodes are watched, a series' status follows them, except that "dropped" sticks
-until the user changes it. Series without episode data keep whatever status was set.
+episodes are watched, a show's status follows them, except that "dropped" sticks
+until the user changes it. Shows without episode data keep whatever status was set.
 
 Marking an episode or season watched also marks everything before it. Clicking a
 watched episode moves progress back to it, or unmarks it if it's the last one watched.
@@ -51,7 +51,7 @@ GAME_TAB_ORDER = (
 )
 # A release date or year, so a title that has neither comes last.
 RELEASED = "COALESCE(t.release_date, CAST(t.year AS TEXT))"
-FRANCHISE_ORDER = f"{RELEASED} IS NULL, {RELEASED}, t.name COLLATE NOCASE"
+SAGA_ORDER = f"{RELEASED} IS NULL, {RELEASED}, t.name COLLATE NOCASE"
 
 UPCOMING_DAYS = 90
 JUST_RELEASED_DAYS = 30
@@ -117,7 +117,7 @@ def list_titles(
     ownership: Ownership | None = None,
     genre: str = "",
     age_restriction: AgeRestriction | None = None,
-    franchise: str = "",
+    saga: str = "",
 ) -> list[sqlite3.Row]:
     clauses, params = [], []
     if kind:
@@ -133,9 +133,9 @@ def list_titles(
     if ownership:
         clauses.append("t.ownership = ?")
         params.append(ownership.value)
-    if franchise:
-        clauses.append("t.franchise = ? COLLATE NOCASE")
-        params.append(franchise)
+    if saga:
+        clauses.append("t.saga = ? COLLATE NOCASE")
+        params.append(saga)
     if platform_id:
         clauses.append("t.id IN (SELECT title_id FROM title_platforms WHERE platform_id = ?)")
         params.append(platform_id)
@@ -222,7 +222,7 @@ def create_title(conn: sqlite3.Connection, data: TitleInput) -> int:
             "INSERT INTO titles"
             " (kind, name, year, status, singleplayer, multiplayer, multiplayer_status,"
             " age_restriction, rating, duration, release_date, hours_played,"
-            " producer, franchise, description, notes, watched_on)"
+            " producer, saga, description, notes, watched_on)"
             " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 data.kind.value,
@@ -238,7 +238,7 @@ def create_title(conn: sqlite3.Connection, data: TitleInput) -> int:
                 iso_date(data.release_date),
                 data.hours_played,
                 data.producer,
-                data.franchise,
+                data.saga,
                 data.description,
                 data.notes,
                 iso_date(data.watched_on),
@@ -264,7 +264,7 @@ def update_title(conn: sqlite3.Connection, title_id: int, data: TitleInput) -> N
         "release_date": iso_date(data.release_date),
         "hours_played": data.hours_played,
         "producer": data.producer,
-        "franchise": data.franchise,
+        "saga": data.saga,
         "description": data.description,
         "notes": data.notes,
     }
@@ -276,7 +276,7 @@ def update_title(conn: sqlite3.Connection, title_id: int, data: TitleInput) -> N
             "UPDATE titles SET name = ?, year = ?, status = ?, singleplayer = ?,"
             " multiplayer = ?, multiplayer_status = ?, age_restriction = ?,"
             " duration = ?, release_date = ?, hours_played = ?, producer = ?,"
-            " franchise = ?, description = ?, notes = ?,"
+            " saga = ?, description = ?, notes = ?,"
             " watched_on = ?,"
             " updated_at = datetime('now')"
             " WHERE id = ?",
@@ -292,7 +292,7 @@ def update_title(conn: sqlite3.Connection, title_id: int, data: TitleInput) -> N
                 iso_date(data.release_date),
                 data.hours_played,
                 data.producer,
-                data.franchise,
+                data.saga,
                 data.description,
                 data.notes,
                 iso_date(data.watched_on),
@@ -411,24 +411,24 @@ def set_episode_rating(
     )
 
 
-def list_franchises(conn: sqlite3.Connection, kind: Kind) -> list[str]:
-    """Franchise names used by this kind. A franchise only ever holds titles of one kind."""
+def list_sagas(conn: sqlite3.Connection, kind: Kind) -> list[str]:
+    """Saga names used by this kind. A saga only ever holds titles of one kind."""
     rows = conn.execute(
-        "SELECT MIN(franchise) AS name FROM titles WHERE kind = ? AND franchise != ''"
-        " GROUP BY franchise COLLATE NOCASE ORDER BY name COLLATE NOCASE",
+        "SELECT MIN(saga) AS name FROM titles WHERE kind = ? AND saga != ''"
+        " GROUP BY saga COLLATE NOCASE ORDER BY name COLLATE NOCASE",
         (kind.value,),
     )
     return [row["name"] for row in rows]
 
 
-def franchise_neighbors(
+def saga_neighbors(
     conn: sqlite3.Connection, title: sqlite3.Row
 ) -> tuple[sqlite3.Row | None, sqlite3.Row | None]:
-    """The franchise's titles released just before and just after this one."""
-    if not title["franchise"]:
+    """The saga's titles released just before and just after this one."""
+    if not title["saga"]:
         return None, None
     titles = list_titles(
-        conn, Kind(title["kind"]), franchise=title["franchise"], order=FRANCHISE_ORDER
+        conn, Kind(title["kind"]), saga=title["saga"], order=SAGA_ORDER
     )
     index = [row["id"] for row in titles].index(title["id"])
     earlier = titles[index - 1] if index > 0 else None
@@ -639,10 +639,10 @@ def locked_statuses(title: sqlite3.Row) -> list[str]:
 
 
 def set_status(conn: sqlite3.Connection, title_id: int, status: Status) -> None:
-    """Apply a one-click status change. Completing a series marks all of it watched."""
+    """Apply a one-click status change. Completing a show marks all of it watched."""
     title = get_title(conn, title_id)
     watched_on = None
-    if title["kind"] != Kind.SERIES.value and status is Status.COMPLETED:
+    if title["kind"] != Kind.SHOW.value and status is Status.COMPLETED:
         watched_on = title["watched_on"] or _today()
     conn.execute(
         "UPDATE titles SET status = ?, watched_on = ?, updated_at = datetime('now') WHERE id = ?",
@@ -1042,7 +1042,7 @@ def stats(conn: sqlite3.Connection) -> dict[str, int | float | None]:
         """
         SELECT
             COALESCE(SUM(kind = 'movie' AND status = 'completed'), 0) AS movies_watched,
-            COALESCE(SUM(kind = 'series' AND status = 'completed'), 0) AS series_completed,
+            COALESCE(SUM(kind = 'show' AND status = 'completed'), 0) AS shows_completed,
             COALESCE(SUM(kind = 'game' AND status = 'completed'), 0) AS games_finished,
             ROUND(AVG(rating), 1) AS average_rating,
             (SELECT COUNT(*) FROM episodes WHERE watched = 1) AS episodes_watched

@@ -174,7 +174,7 @@ def _code(season: int, number: int) -> str:
 
 
 def _progress_note(conn: sqlite3.Connection, pair: Pair) -> str:
-    if pair.kind != Kind.SERIES.value:
+    if pair.kind != Kind.SHOW.value:
         return ""
     parts = []
     mine = library.next_episode(conn, pair.title_id)

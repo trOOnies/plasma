@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from conftest import movie, series
+from conftest import movie, show
 from plasma import duo, library, watch_data
 from plasma.models import Kind, MultiplayerStatus, Ownership, Status, TitleInput
 
@@ -69,11 +69,11 @@ def test_planned_by_you_both_counts_multiplayer_plans(conn):
 
 
 def test_in_progress_says_where_each_of_you_is(conn):
-    title_id = add(conn, series("Show", seasons=(3, 3)))
+    title_id = add(conn, show("Show", seasons=(3, 3)))
     with conn:
         library.toggle_episode(conn, title_id, 1, 2)
     theirs = {
-        "kind": "series",
+        "kind": "show",
         "name": "Show",
         "status": "watching",
         "seasons": [3, 3],

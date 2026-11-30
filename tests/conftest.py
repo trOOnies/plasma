@@ -27,8 +27,8 @@ def client(db_path: Path, tmp_path: Path) -> TestClient:
     return TestClient(create_app(db_path, tmp_path / "info"), follow_redirects=False)
 
 
-def series(name: str = "Show", seasons: tuple[int, ...] = (3, 2), **fields) -> TitleInput:
-    return TitleInput(kind=Kind.SERIES, name=name, seasons=list(seasons), **fields)
+def show(name: str = "Show", seasons: tuple[int, ...] = (3, 2), **fields) -> TitleInput:
+    return TitleInput(kind=Kind.SHOW, name=name, seasons=list(seasons), **fields)
 
 
 def movie(name: str = "Film", **fields) -> TitleInput:

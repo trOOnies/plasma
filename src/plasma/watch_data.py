@@ -15,10 +15,10 @@ from pydantic import ValidationError
 
 from plasma import library
 from plasma.importer import ImportFileError
-from plasma.models import MultiplayerStatus, Ownership, Status, WatchFile, describe_errors
+from plasma.models import Kind, MultiplayerStatus, Ownership, Status, WatchFile, describe_errors
 
 FORMAT_KEY = "plasma_watch_data"
-FORMAT_VERSION = 2
+FORMAT_VERSION = 3
 LEFT_OUT = (None, Status.NONE.value, [], {})
 NOT_A_WATCH_FILE = "That isn't a Plasma watch data file."
 
@@ -102,10 +102,20 @@ def parse(content: bytes) -> WatchFile:
         raise ImportFileError([NOT_A_WATCH_FILE]) from error
     if not isinstance(document, dict) or FORMAT_KEY not in document:
         raise ImportFileError([NOT_A_WATCH_FILE])
+    _rename_series(document)
     try:
         return WatchFile.model_validate(document)
     except ValidationError as error:
         raise ImportFileError(describe_errors(error)) from error
+
+
+def _rename_series(document: dict) -> None:
+    """Files before version 3 call a show a series."""
+    if document[FORMAT_KEY] not in (1, 2) or not isinstance(document.get("titles"), list):
+        return
+    for entry in document["titles"]:
+        if isinstance(entry, dict) and entry.get("kind") == "series":
+            entry["kind"] = Kind.SHOW.value
 
 
 def load(conn: sqlite3.Connection, file: WatchFile) -> tuple[int, int]:

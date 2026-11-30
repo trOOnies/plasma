@@ -1,7 +1,7 @@
 import sqlite3
 
 from plasma import library
-from plasma.db import SCHEMA_VERSION, connect
+from plasma.db import SCHEMA_VERSION, TITLES_COLUMNS, connect
 from plasma.models import Kind, Status, TitleInput
 
 # The schema as first released, without the columns added since.
@@ -297,7 +297,7 @@ def test_upgrade_to_stars_and_ownership(db_path):
         ALTER TABLE titles ADD COLUMN owned INTEGER NOT NULL DEFAULT 0;
         UPDATE titles SET owned = 1 WHERE id = 1;
         ALTER TABLE titles DROP COLUMN ownership;
-        ALTER TABLE titles DROP COLUMN franchise;
+        ALTER TABLE titles DROP COLUMN saga;
         ALTER TABLE episodes DROP COLUMN rating;
         PRAGMA user_version = 6;
         PRAGMA ignore_check_constraints = OFF;
@@ -312,7 +312,7 @@ def test_upgrade_to_stars_and_ownership(db_path):
     assert [row["name"] for row in owned] == ["Ten"]
     assert library.get_title(conn, 6)["episodes_total"] == 1
     assert library.get_episode(conn, 6, 1, 1)["rating"] is None
-    assert library.get_title(conn, 1)["franchise"] == ""
+    assert library.get_title(conn, 1)["saga"] == ""
     assert conn.execute("PRAGMA foreign_key_check").fetchall() == []
     conn.close()
 
@@ -334,4 +334,39 @@ def test_upgrade_from_version_8_keeps_everything_and_starts_tracking_removals(db
     with conn:
         library.delete_title(conn, 1)
     assert library.is_removed(conn, "movie", "Film")
+    conn.close()
+
+
+def test_upgrade_from_version_13_renames_series_to_show_and_franchise_to_saga(db_path):
+    conn = connect(db_path)
+    old_columns = TITLES_COLUMNS.replace("'show'", "'series'").replace("saga", "franchise")
+    conn.executescript(
+        f"""
+        PRAGMA foreign_keys = OFF;
+        DROP TABLE titles;
+        CREATE TABLE titles ({old_columns});
+        INSERT INTO titles (id, kind, name, rating, ownership, franchise) VALUES
+            (1, 'series', 'Show', 4, 'none', 'Saga'),
+            (2, 'game', 'Quest', 3, 'owned', '');
+        INSERT INTO episodes (title_id, season, number, watched) VALUES (1, 1, 1, 1);
+        INSERT INTO removed_entries (kind, name) VALUES ('series', 'Gone'), ('movie', 'Film');
+        INSERT INTO cleared_fields (title_id, field) VALUES (1, 'franchise'), (1, 'notes');
+        PRAGMA user_version = 13;
+        """
+    )
+    conn.close()
+
+    conn = connect(db_path)
+    show = library.get_title(conn, 1)
+    assert (show["kind"], show["saga"], show["rating"]) == ("show", "Saga", 4)
+    assert (show["episodes_total"], show["episodes_watched"]) == (1, 1)
+    game = library.get_title(conn, 2)
+    assert (game["rating"], game["ownership"]) == (3, "owned")
+    assert library.is_removed(conn, "show", "Gone") and library.is_removed(conn, "movie", "Film")
+    fields = {row["field"] for row in conn.execute("SELECT field FROM cleared_fields")}
+    assert fields == {"saga", "notes"}
+    assert "titles_identity" in [row["name"] for row in conn.execute("PRAGMA index_list(titles)")]
+    assert conn.execute("PRAGMA foreign_key_check").fetchall() == []
+    with conn:
+        library.create_title(conn, TitleInput(kind="show", name="New"))
     conn.close()

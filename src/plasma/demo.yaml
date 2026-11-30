@@ -31,13 +31,13 @@ movie:
     rating: 4
   - name: Dune Part Two
     year: 2024
-    franchise: Dune                # Movies with the same franchise link up by release.
+    saga: Dune                     # Movies with the same saga link up by release.
     status: planned                # Titles have no status unless you give them one.
   - name: Past Lives
     year: 2023
     status: planned
 
-series:
+show:
   - name: Breaking Bad
     year: 2008
     seasons: [7, 13, 13, 13, 16]   # Episodes per season.

@@ -5,7 +5,7 @@ time it is imported. After that the app owns them, so a re-import cannot undo an
 done in the web UI. That includes taking something away: a field the user emptied stays
 empty, and a title, platform, season or episode they deleted or renamed isn't added back.
 Re-imports only add new titles, add newly listed episodes, fill
-in a rating, age restriction, duration, hours played, producer, franchise, release date,
+in a rating, age restriction, duration, hours played, producer, saga, release date,
 description, notes, genres, platforms or multiplayer setting that are still blank, and
 apply the image, which can only be set from info/. The streaming_service and game_console
 lists add platforms that no title uses yet, fill in any URL or release year that is still
@@ -40,8 +40,8 @@ IMAGES_FOLDER = "images"
 PLATFORM_IMAGES = "platform"
 IMAGE_FOLDERS = (*(kind.value for kind in Kind), PLATFORM_IMAGES)
 REQUIRED_FOLDERS = (IMAGES_FOLDER, *(f"{IMAGES_FOLDER}/{name}" for name in IMAGE_FOLDERS))
-REQUIRED_FILES = ("movie.yaml", "series.yaml", "game.yaml", "platform.yaml")
-SECTIONS = {"movie": Kind.MOVIE, "series": Kind.SERIES, "game": Kind.GAME}
+REQUIRED_FILES = ("movie.yaml", "show.yaml", "game.yaml", "platform.yaml")
+SECTIONS = {"movie": Kind.MOVIE, "show": Kind.SHOW, "game": Kind.GAME}
 PLATFORM_SECTIONS = {
     "streaming_service": PlatformKind.STREAMING,
     "game_console": PlatformKind.CONSOLE,
@@ -63,7 +63,7 @@ class InputsCreatedError(Exception):
         names = ", ".join(str(path) for path in created)
         super().__init__(
             f"Required input was missing, so it was created empty: {names}. "
-            "Add your movies and series, run `make import`, then start the app again."
+            "Add your movies and shows, run `make import`, then start the app again."
         )
         self.created = created
 
@@ -135,7 +135,7 @@ def parse_file(path: Path) -> tuple[list[PlatformInput], list[ImportEntry]]:
         return [], []
     if not isinstance(document, dict) or set(document) - {*SECTIONS, *PLATFORM_SECTIONS}:
         message = (
-            "top level must only have 'movie', 'series', 'game', "
+            "top level must only have 'movie', 'show', 'game', "
             "'streaming_service' and 'game_console' lists"
         )
         raise ImportFileError([f"{path}: {message}"])
@@ -220,7 +220,7 @@ def import_entries(
             duration=entry.duration,
             hours_played=entry.hours_played,
             producer=entry.producer,
-            franchise=entry.franchise,
+            saga=entry.saga,
             release_date=library.iso_date(entry.release_date),
             description=entry.description,
             notes=entry.notes,
@@ -258,7 +258,7 @@ def import_paths(conn: sqlite3.Connection, paths: list[Path]) -> ImportResult:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Import movies and series from YAML files.")
+    parser = argparse.ArgumentParser(description="Import movies and shows from YAML files.")
     parser.add_argument("directory", type=Path, help="folder holding the YAML files")
     args = parser.parse_args(argv)
 

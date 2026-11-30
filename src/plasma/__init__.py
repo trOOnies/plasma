@@ -1,1 +1,1 @@
-"""Personal TV series & movies watch tracker."""
+"""Personal TV shows & movies watch tracker."""

@@ -21,7 +21,7 @@
 <form class="add-to-plan" method="post" action="/plans/{{ plan.id }}/items">
   <select name="title_id" aria-label="Title to add" required>
     {% for group in available | groupby("kind") | reverse %}
-    <optgroup label="{{ {"movie": "Movies", "series": "Series", "game": "Games"}[group.grouper] }}">
+    <optgroup label="{{ {"movie": "Movies", "show": "Shows", "game": "Games"}[group.grouper] }}">
       {% for title in group.list %}
       <option value="{{ title.id }}">{{ title.name }}{% if title.year %} ({{ title.year }}){% endif %}</option>
       {% endfor %}

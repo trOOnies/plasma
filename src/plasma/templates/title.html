@@ -54,7 +54,7 @@
       {% if title.duration %}<span class="muted">{{ title.duration | duration }}</span>{% endif %}
       {% if title.release_date %}<span class="muted">Release date: {{ title.release_date | long_date }}</span>{% endif %}
       {% if title.hours_played is not none %}<span class="muted">{{ title.hours_played }}h played</span>{% endif %}
-      {% if title.kind != "series" and title.watched_on %}<span class="muted">{{ "Finished" if title.kind == "game" else "Watched" }} {{ title.watched_on }}</span>{% endif %}
+      {% if title.kind != "show" and title.watched_on %}<span class="muted">{{ "Finished" if title.kind == "game" else "Watched" }} {{ title.watched_on }}</span>{% endif %}
     </p>
 
     {% if genres %}
@@ -69,10 +69,10 @@
     </p>
     {% endif %}
 
-    {% if title.franchise %}
-    <p class="meta"><span class="muted">Franchise:</span> <a class="platform-chip" href="/titles?kind={{ title.kind }}&amp;franchise={{ title.franchise | urlencode }}">{{ title.franchise }}</a></p>
+    {% if title.saga %}
+    <p class="meta"><span class="muted">Saga:</span> <a class="platform-chip" href="/titles?kind={{ title.kind }}&amp;saga={{ title.saga | urlencode }}">{{ title.saga }}</a></p>
     {% if earlier or later %}
-    <div class="pager franchise-pager">
+    <div class="pager saga-pager">
       {% if earlier %}<a href="/titles/{{ earlier.id }}">← {{ earlier.name }}</a>{% else %}<span></span>{% endif %}
       {% if later %}<a href="/titles/{{ later.id }}">{{ later.name }} →</a>{% endif %}
     </div>
@@ -100,7 +100,7 @@
   </div>
 </div>
 
-{% if title.kind == "series" %}
+{% if title.kind == "show" %}
   {% if seasons %}
   {{ progress(title) }}
   <p class="muted">{{ title.episodes_watched }} of {{ title.episodes_total }} episodes watched</p>

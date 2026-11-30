@@ -6,7 +6,7 @@ from xml.etree import ElementTree
 
 import pytest
 
-from conftest import movie, series
+from conftest import movie, show
 from plasma import library, web
 from plasma.models import EpisodeDetails, Kind, Ownership, PlatformInput, Status, TitleInput
 
@@ -45,7 +45,7 @@ def test_icon_is_used_for_the_browser_tab(client, monkeypatch):
 
 
 def test_home_offers_next_episode_and_returns_home(client, conn):
-    title_id = add(conn, series("Show", seasons=(2, 2)))
+    title_id = add(conn, show("Show", seasons=(2, 2)))
     client.post(f"/titles/{title_id}/episodes/1/1")
 
     page = client.get("/").text
@@ -71,10 +71,10 @@ def test_add_movie_as_completed_stamps_today(client, conn):
     assert library.list_titles(conn)[0]["watched_on"] == date.today().isoformat()
 
 
-def test_add_series_starts_without_seasons(client, conn):
-    page = client.get("/titles/new?kind=series").text
+def test_add_show_starts_without_seasons(client, conn):
+    page = client.get("/titles/new?kind=show").text
     assert 'name="seasons"' not in page
-    client.post("/titles", data={"kind": "series", "name": "Show"})
+    client.post("/titles", data={"kind": "show", "name": "Show"})
     assert library.list_titles(conn)[0]["episodes_total"] == 0
 
 
@@ -105,14 +105,14 @@ def test_duplicate_title_is_rejected(client, conn):
 
 
 def test_edit_page_is_prefilled(client, conn):
-    title_id = add(conn, series("Show", seasons=(7, 13), year=2008, rating=4))
+    title_id = add(conn, show("Show", seasons=(7, 13), year=2008, rating=4))
     page = client.get(f"/titles/{title_id}/edit").text
     assert 'value="Show"' in page and 'value="2008"' in page
 
 
 def test_edit_updates_and_keeps_kind(client, conn):
     title_id = add(conn, movie("Old"))
-    response = client.post(f"/titles/{title_id}", data={"name": "New", "kind": "series"})
+    response = client.post(f"/titles/{title_id}", data={"name": "New", "kind": "show"})
     assert response.status_code == 303
     title = library.get_title(conn, title_id)
     assert (title["name"], title["kind"]) == ("New", "movie")
@@ -133,8 +133,8 @@ def test_edit_rename_to_duplicate(client, conn):
     assert library.get_title(conn, title_id)["name"] == "Two"
 
 
-def test_new_season_on_a_finished_series(client, conn):
-    title_id = add(conn, series("Show", seasons=(2,), status=Status.COMPLETED))
+def test_new_season_on_a_finished_show(client, conn):
+    title_id = add(conn, show("Show", seasons=(2,), status=Status.COMPLETED))
     assert f'href="/titles/{title_id}/seasons/new"' in client.get(f"/titles/{title_id}").text
     assert "season 2" in client.get(f"/titles/{title_id}/seasons/new").text
     response = client.post(f"/titles/{title_id}/seasons", data={"episodes": "3"})
@@ -146,7 +146,7 @@ def test_new_season_on_a_finished_series(client, conn):
 
 @pytest.mark.parametrize("episodes", ["", "0", "1000", "lots"])
 def test_new_season_rejects_a_bad_size(client, conn, episodes):
-    title_id = add(conn, series(seasons=(2,)))
+    title_id = add(conn, show(seasons=(2,)))
     response = client.post(f"/titles/{title_id}/seasons", data={"episodes": episodes})
     assert response.status_code == 422
     assert 'class="errors"' in response.text
@@ -154,20 +154,20 @@ def test_new_season_rejects_a_bad_size(client, conn, episodes):
 
 
 def test_new_season_stops_at_the_limit(client, conn):
-    title_id = add(conn, series(seasons=(1,) * 99))
+    title_id = add(conn, show(seasons=(1,) * 99))
     response = client.post(f"/titles/{title_id}/seasons", data={"episodes": "1"})
     assert response.status_code == 422
     assert "up to 99 seasons" in response.text
 
 
-def test_new_season_is_only_for_series(client, conn):
+def test_new_season_is_only_for_shows(client, conn):
     title_id = add(conn, movie())
     assert client.get(f"/titles/{title_id}/seasons/new").status_code == 404
     assert client.post(f"/titles/{title_id}/seasons", data={"episodes": "1"}).status_code == 404
 
 
 def test_each_season_has_an_edit_icon(client, conn):
-    title_id = add(conn, series(seasons=(2, 2)))
+    title_id = add(conn, show(seasons=(2, 2)))
     page = client.get(f"/titles/{title_id}").text
     assert 'aria-label="Edit season 1"' in page and 'aria-label="Edit season 2"' in page
     assert 'name="episodes" type="number" min="1" max="999" value="2"' in client.get(
@@ -176,7 +176,7 @@ def test_each_season_has_an_edit_icon(client, conn):
 
 
 def test_edit_season_changes_its_size_and_details(client, conn):
-    title_id = add(conn, series(seasons=(3, 2)))
+    title_id = add(conn, show(seasons=(3, 2)))
     form = {"episodes": "2", "duration_1": "45"}
     response = client.post(f"/titles/{title_id}/seasons/1/details", data=form)
     assert response.headers["location"] == f"/titles/{title_id}/seasons/1"
@@ -185,7 +185,7 @@ def test_edit_season_changes_its_size_and_details(client, conn):
 
 
 def test_edit_season_rejects_a_bad_size_and_keeps_it(client, conn):
-    title_id = add(conn, series(seasons=(3,)))
+    title_id = add(conn, show(seasons=(3,)))
     data = {"episodes": "0", "duration_1": "45"}
     response = client.post(f"/titles/{title_id}/seasons/1/details", data=data)
     assert response.status_code == 422
@@ -195,7 +195,7 @@ def test_edit_season_rejects_a_bad_size_and_keeps_it(client, conn):
 
 
 def test_only_the_last_season_can_be_deleted(client, conn):
-    title_id = add(conn, series(seasons=(2, 3)))
+    title_id = add(conn, show(seasons=(2, 3)))
     assert "Delete season" not in client.get(f"/titles/{title_id}/seasons/1/edit").text
     assert "Delete season" in client.get(f"/titles/{title_id}/seasons/2/edit").text
     assert client.post(f"/titles/{title_id}/seasons/1/delete").status_code == 404
@@ -205,7 +205,7 @@ def test_only_the_last_season_can_be_deleted(client, conn):
 
 
 def test_saving_the_edit_form_keeps_seasons(client, conn):
-    title_id = add(conn, series("Show", seasons=(2, 3)))
+    title_id = add(conn, show("Show", seasons=(2, 3)))
     client.post(f"/titles/{title_id}", data={"name": "Renamed"})
     assert library.season_counts(conn, title_id) == [2, 3]
 
@@ -257,7 +257,7 @@ def test_no_status_filter(client, conn):
 
 
 def test_status_buttons_disable_what_the_episodes_rule_out(client, conn):
-    title_id = add(conn, series(seasons=(2,)))
+    title_id = add(conn, show(seasons=(2,)))
     client.post(f"/titles/{title_id}/episodes/1/1")
     page = client.get(f"/titles/{title_id}").text
     assert 'value="planned" aria-pressed="false" disabled' in page
@@ -370,7 +370,7 @@ def test_saving_a_platform_keeps_its_image(client, conn):
 
 
 def test_clicking_an_earlier_watched_episode_regresses(client, conn):
-    title_id = add(conn, series(seasons=(3,)))
+    title_id = add(conn, show(seasons=(3,)))
     client.post(f"/titles/{title_id}/episodes/1/3")
     client.post(f"/titles/{title_id}/episodes/1/1")
     assert library.get_title(conn, title_id)["episodes_watched"] == 1
@@ -383,8 +383,8 @@ def test_movie_duration_through_the_form(client, conn):
     assert 'value="169"' in client.get(f"{location}/edit").text
 
 
-def test_series_form_has_no_duration_field(client):
-    assert 'name="duration"' not in client.get("/titles/new?kind=series").text
+def test_show_form_has_no_duration_field(client):
+    assert 'name="duration"' not in client.get("/titles/new?kind=show").text
     assert 'name="duration"' in client.get("/titles/new?kind=movie").text
 
 
@@ -396,16 +396,16 @@ def test_format_duration(minutes, text):
 
 
 def test_season_and_episode_pages_404_for_unknown_ones_and_movies(client, conn):
-    show = add(conn, series(seasons=(1,)))
+    show_id = add(conn, show(seasons=(1,)))
     film = add(conn, movie())
-    assert client.get(f"/titles/{show}/seasons/9").status_code == 404
+    assert client.get(f"/titles/{show_id}/seasons/9").status_code == 404
     assert client.get(f"/titles/{film}/seasons/1").status_code == 404
-    assert client.get(f"/titles/{show}/episodes/1/9").status_code == 404
+    assert client.get(f"/titles/{show_id}/episodes/1/9").status_code == 404
     assert client.get(f"/titles/{film}/episodes/1/1").status_code == 404
 
 
 def test_season_page_saves_episode_details(client, conn):
-    title_id = add(conn, series(seasons=(2, 2)))
+    title_id = add(conn, show(seasons=(2, 2)))
     assert f'href="/titles/{title_id}/seasons/2"' in client.get(f"/titles/{title_id}").text
     page = client.get(f"/titles/{title_id}/seasons/2/edit").text
     assert "S02E01" in page and "S02E02" in page
@@ -422,7 +422,7 @@ def test_season_page_saves_episode_details(client, conn):
 
 
 def test_season_page_invalid_details_save_nothing(client, conn):
-    title_id = add(conn, series(seasons=(2,)))
+    title_id = add(conn, show(seasons=(2,)))
     form = {"duration_1": "45", "duration_2": "0"}
     response = client.post(f"/titles/{title_id}/seasons/1/details", data=form)
     assert response.status_code == 422
@@ -431,7 +431,7 @@ def test_season_page_invalid_details_save_nothing(client, conn):
 
 
 def test_season_page_lists_episodes_and_links_to_them(client, conn):
-    title_id = add(conn, series(seasons=(2, 2, 1)))
+    title_id = add(conn, show(seasons=(2, 2, 1)))
     with conn:
         data = EpisodeDetails(duration=45, description="Plot")
         library.update_episode(conn, title_id, 2, 1, data)
@@ -443,7 +443,7 @@ def test_season_page_lists_episodes_and_links_to_them(client, conn):
 
 
 def test_season_page_buttons_stay_on_the_season_page(client, conn):
-    title_id = add(conn, series(seasons=(2, 2)))
+    title_id = add(conn, show(seasons=(2, 2)))
     url = f"/titles/{title_id}/seasons/2"
     data = {"back": "season"}
     response = client.post(f"/titles/{title_id}/episodes/2/1", data=data)
@@ -454,7 +454,7 @@ def test_season_page_buttons_stay_on_the_season_page(client, conn):
 
 
 def test_episode_page(client, conn):
-    title_id = add(conn, series(seasons=(2, 2)))
+    title_id = add(conn, show(seasons=(2, 2)))
     data = EpisodeDetails(duration=45, release_date="2024-03-02", description="Plot")
     with conn:
         library.update_episode(conn, title_id, 1, 2, data)
@@ -466,7 +466,7 @@ def test_episode_page(client, conn):
 
 
 def test_episode_page_toggle_stays_on_the_episode(client, conn):
-    title_id = add(conn, series(seasons=(2,)))
+    title_id = add(conn, show(seasons=(2,)))
     url = f"/titles/{title_id}/episodes/1/1"
     assert "Mark watched" in client.get(url).text
     assert client.post(url, data={"back": "episode"}).headers["location"] == url
@@ -474,7 +474,7 @@ def test_episode_page_toggle_stays_on_the_episode(client, conn):
 
 
 def test_episode_edit_page(client, conn):
-    title_id = add(conn, series(seasons=(1,)))
+    title_id = add(conn, show(seasons=(1,)))
     url = f"/titles/{title_id}/episodes/1/1"
     form = {"duration": "50", "release_date": "2024-03-02", "description": "Plot"}
     assert client.post(f"{url}/details", data=form).headers["location"] == url
@@ -483,21 +483,21 @@ def test_episode_edit_page(client, conn):
 
 
 def test_episode_edit_rejects_bad_values(client, conn):
-    title_id = add(conn, series(seasons=(1,)))
+    title_id = add(conn, show(seasons=(1,)))
     response = client.post(f"/titles/{title_id}/episodes/1/1/details", data={"duration": "0"})
     assert response.status_code == 422
     assert 'class="errors"' in response.text
 
 
 def test_home_links_to_the_next_episode(client, conn):
-    title_id = add(conn, series(seasons=(2,)))
+    title_id = add(conn, show(seasons=(2,)))
     client.post(f"/titles/{title_id}/episodes/1/1")
     assert f'href="/titles/{title_id}/episodes/1/2"' in client.get("/").text
 
 
-def test_home_continue_card_shows_the_series_cover_only_when_it_has_one(client, conn):
-    covered = add(conn, series("Covered", seasons=(2,)))
-    bare = add(conn, series("Bare", seasons=(2,)))
+def test_home_continue_card_shows_the_show_cover_only_when_it_has_one(client, conn):
+    covered = add(conn, show("Covered", seasons=(2,)))
+    bare = add(conn, show("Bare", seasons=(2,)))
     with conn:
         library.set_image(conn, covered, "my show.jpg")
     client.post(f"/titles/{covered}/episodes/1/1")
@@ -507,17 +507,17 @@ def test_home_continue_card_shows_the_series_cover_only_when_it_has_one(client, 
     covered_card = next(card for card in cards if "Covered" in card)
     bare_card = next(card for card in cards if "Bare" in card)
     assert 'class="card has-cover"' in covered_card
-    assert '<img class="card-cover" src="/images/series/my%20show.jpg"' in covered_card
+    assert '<img class="card-cover" src="/images/show/my%20show.jpg"' in covered_card
     assert 'class="card"' in bare_card and "card-cover" not in bare_card
 
 
 def test_nav_order_and_no_library_tab(client):
     page = client.get("/").text
     nav = page.split("<nav>")[1].split("</nav>")[0]
-    tabs = ["Series", "Movies", "Games", "Influencers", "Plans", "Platforms", "Duo", "Help"]
+    tabs = ["Shows", "Movies", "Games", "Influencers", "Plans", "Platforms", "Duo", "Help"]
     assert re.findall(r">([^<]+)</a>", nav) == tabs
     menu = page.split('<div id="add-menu" class="add-menu" popover="auto">')[1].split("</div>")[0]
-    assert re.findall(r">([^<]+)</a>", menu) == ["Series", "Movie", "Game"]
+    assert re.findall(r">([^<]+)</a>", menu) == ["Show", "Movie", "Game"]
     assert 'commandfor="add-menu" command="toggle-popover"' in page
 
 
@@ -535,7 +535,7 @@ def test_home_shows_upcoming_and_just_released(client, conn):
 
 
 def test_home_links_an_episode_release_to_its_page(client, conn):
-    title_id = add(conn, series(seasons=(1, 1)))
+    title_id = add(conn, show(seasons=(1, 1)))
     with conn:
         soon = date.today() + timedelta(days=5)
         library.update_episode(conn, title_id, 2, 1, EpisodeDetails(release_date=soon))
@@ -552,7 +552,7 @@ def test_relative_day(days, text):
 
 
 def test_release_date_through_the_title_forms(client, conn):
-    form = {"kind": "series", "name": "Show", "release_date": "2024-03-02"}
+    form = {"kind": "show", "name": "Show", "release_date": "2024-03-02"}
     location = client.post("/titles", data=form).headers["location"]
     assert "Mar 2, 2024" in client.get(location).text
     assert 'value="2024-03-02"' in client.get(f"{location}/edit").text
@@ -706,7 +706,7 @@ def test_invalid_game_form_keeps_the_game_fields(client):
     assert 'name="hours_played"' in response.text and 'value="7"' in response.text
 
 
-@pytest.mark.parametrize("kind", ["movie", "series", "game"])
+@pytest.mark.parametrize("kind", ["movie", "show", "game"])
 def test_producer_through_the_forms(client, kind):
     assert 'name="producer"' in client.get(f"/titles/new?kind={kind}").text
     form = {"kind": kind, "name": "Title", "producer": "A24", "singleplayer": "true"}
@@ -733,7 +733,7 @@ def test_ownership_buttons_on_games(client, conn):
     assert bad.status_code == 422
 
 
-@pytest.mark.parametrize("data", [movie(), series()])
+@pytest.mark.parametrize("data", [movie(), show()])
 def test_ownership_is_only_for_games(client, conn, data):
     title_id = add(conn, data)
     assert 'aria-label="Collection"' not in client.get(f"/titles/{title_id}").text
@@ -773,12 +773,12 @@ def test_plans_page_always_shows_favorites_first(client):
     assert page.index('href="/plans/favorites"') < page.index("Alone")
 
 
-def test_plan_mixes_series_movies_and_games(client, conn):
+def test_plan_mixes_shows_movies_and_games(client, conn):
     plan = make_plan(client)
-    show = add(conn, series("A show"))
+    show_id = add(conn, show("A show"))
     film = add(conn, movie("A film"))
     game = int(add_game(client, name="A game").rsplit("/", 1)[1])
-    for title_id in (show, film, game):
+    for title_id in (show_id, film, game):
         assert client.post(f"{plan}/items", data={"title_id": title_id}).status_code == 303
     page = client.get(plan).text
     assert "A show" in page and "A film" in page and "A game" in page
@@ -842,10 +842,10 @@ def test_duplicate_plan_is_rejected(client):
 
 def test_favorites_plan_follows_the_hearts(client, conn):
     film = add(conn, movie("Loved film"))
-    show = add(conn, series("Loved show"))
+    show_id = add(conn, show("Loved show"))
     add(conn, movie("Other"))
     client.post(f"/titles/{film}/favorite")
-    client.post(f"/titles/{show}/favorite")
+    client.post(f"/titles/{show_id}/favorite")
 
     page = client.get("/plans/favorites").text
     assert "Loved film" in page and "Loved show" in page and "Other" not in page
@@ -955,14 +955,14 @@ def test_help_page_covers_the_repo_and_license(client):
 
 
 def test_episode_toggle_returns_to_its_season(client, conn):
-    title_id = add(conn, series(seasons=(2, 2)))
+    title_id = add(conn, show(seasons=(2, 2)))
     response = client.post(f"/titles/{title_id}/episodes/2/1")
     assert response.headers["location"] == f"/titles/{title_id}#season-2"
     assert library.get_title(conn, title_id)["episodes_watched"] == 3
 
 
 def test_season_buttons(client, conn):
-    title_id = add(conn, series(seasons=(2, 2)))
+    title_id = add(conn, show(seasons=(2, 2)))
     assert "Mark season watched" in client.get(f"/titles/{title_id}").text
     client.post(f"/titles/{title_id}/seasons/1", data={"watched": "true"})
     assert "Clear season" in client.get(f"/titles/{title_id}").text
@@ -970,20 +970,20 @@ def test_season_buttons(client, conn):
     assert library.get_title(conn, title_id)["episodes_watched"] == 0
 
 
-def test_finished_series_has_no_next_button(client, conn):
-    title_id = add(conn, series(seasons=(1,), status=Status.COMPLETED))
+def test_finished_show_has_no_next_button(client, conn):
+    title_id = add(conn, show(seasons=(1,), status=Status.COMPLETED))
     assert "/next" not in client.get(f"/titles/{title_id}").text
 
 
-def test_series_without_episodes_prompts_for_seasons(client, conn):
-    title_id = add(conn, series(seasons=()))
+def test_show_without_episodes_prompts_for_seasons(client, conn):
+    title_id = add(conn, show(seasons=()))
     page = client.get(f"/titles/{title_id}").text
     assert "No seasons yet" in page and f"/titles/{title_id}/seasons/new" in page
 
 
 def test_library_filters(client, conn):
     add(conn, movie("Alien", status=Status.COMPLETED))
-    add(conn, series("Fargo"))
+    add(conn, show("Fargo"))
     assert "Fargo" not in client.get("/titles?kind=movie").text
     assert "Alien" not in client.get("/titles?status=planned").text
     assert "Alien" not in client.get("/titles?q=far").text
@@ -1228,7 +1228,7 @@ def test_genres_and_age_through_the_form(client, conn):
 
 def test_form_offers_the_genres_of_its_kind(client):
     assert 'value="RPG"' in client.get("/titles/new?kind=game").text
-    assert 'value="RPG"' not in client.get("/titles/new?kind=series").text
+    assert 'value="RPG"' not in client.get("/titles/new?kind=show").text
 
 
 def test_unknown_genre_is_rejected(client, conn):
@@ -1284,14 +1284,14 @@ def test_editing_keeps_a_linked_platform_of_the_other_kind(client, conn):
 def test_plan_marks_each_title_with_a_kind_icon(client, conn):
     plan_id = client.post("/plans", data={"name": "Mix"}).headers["location"].rsplit("/", 1)[1]
     ids = [
-        add(conn, series(seasons=(1,))),
+        add(conn, show(seasons=(1,))),
         add(conn, movie()),
         add(conn, TitleInput(kind=Kind.GAME, name="Hades")),
     ]
     for title_id in ids:
         client.post(f"/plans/{plan_id}/items", data={"title_id": title_id})
     page = client.get(f"/plans/{plan_id}").text
-    for label in ("Series", "Movie", "Game"):
+    for label in ("Show", "Movie", "Game"):
         assert f'role="img" aria-label="{label}"' in page
 
 
@@ -1299,7 +1299,7 @@ def test_favorites_come_first_on_a_tab(client, conn):
     add(conn, movie("Alpha"))
     zulu = add(conn, movie("Zulu"))
     add(conn, movie("Mike"))
-    add(conn, series("Aardvark"))
+    add(conn, show("Aardvark"))
     with conn:
         library.toggle_favorite(conn, zulu)
     page = client.get("/titles?kind=movie").text
@@ -1314,12 +1314,12 @@ def test_home_has_no_planned_card_but_keeps_up_next(client, conn):
     assert "Up next" in page and "Later" in page
 
 
-def test_anime_is_offered_for_series_and_movies(client):
-    assert 'value="Anime"' in client.get("/titles/new?kind=series").text
+def test_anime_is_offered_for_shows_and_movies(client):
+    assert 'value="Anime"' in client.get("/titles/new?kind=show").text
     assert 'value="Anime"' in client.get("/titles/new?kind=movie").text
 
 
-@pytest.mark.parametrize("data", [movie(), TitleInput(kind=Kind.GAME, name="Hades"), series()])
+@pytest.mark.parametrize("data", [movie(), TitleInput(kind=Kind.GAME, name="Hades"), show()])
 def test_rating_a_title_with_stars(client, conn, data):
     title_id = add(conn, data)
     url = f"/titles/{title_id}"
@@ -1343,7 +1343,7 @@ def test_rating_out_of_range_is_refused(client, conn, rating):
 
 
 def test_rating_an_episode_with_stars(client, conn):
-    title_id = add(conn, series(seasons=(2,)))
+    title_id = add(conn, show(seasons=(2,)))
     url = f"/titles/{title_id}/episodes/1/2"
     assert client.get(url).text.count('class="star"') == 5
     response = client.post(f"{url}/rating", data={"rating": "5"})
@@ -1354,7 +1354,7 @@ def test_rating_an_episode_with_stars(client, conn):
 
 
 def test_rating_from_the_season_page_stays_there(client, conn):
-    title_id = add(conn, series(seasons=(2,)))
+    title_id = add(conn, show(seasons=(2,)))
     season = f"/titles/{title_id}/seasons/1"
     assert client.get(season).text.count('class="star"') == 10
     url = f"/titles/{title_id}/episodes/1/1/rating"
@@ -1363,7 +1363,7 @@ def test_rating_from_the_season_page_stays_there(client, conn):
 
 
 def test_rating_a_missing_episode_is_a_404(client, conn):
-    title_id = add(conn, series(seasons=(1,)))
+    title_id = add(conn, show(seasons=(1,)))
     url = f"/titles/{title_id}/episodes/1/9/rating"
     assert client.post(url, data={"rating": "2"}).status_code == 404
 
@@ -1372,58 +1372,58 @@ def test_title_form_has_no_rating_field(client):
     assert 'name="rating"' not in client.get("/titles/new?kind=movie").text
 
 
-def test_franchise_links_titles_in_release_order(client, conn):
-    first = add(conn, movie("Part One", year=2001, franchise="Saga"))
-    second = add(conn, movie("Part Two", year=2005, franchise="Saga"))
-    third = add(conn, movie("Part Three", year=2010, franchise="Saga"))
+def test_saga_links_titles_in_release_order(client, conn):
+    first = add(conn, movie("Part One", year=2001, saga="Saga"))
+    second = add(conn, movie("Part Two", year=2005, saga="Saga"))
+    third = add(conn, movie("Part Three", year=2010, saga="Saga"))
     page = client.get(f"/titles/{second}").text
     assert f'href="/titles/{first}"' in page and f'href="/titles/{third}"' in page
-    assert "/titles?kind=movie&amp;franchise=Saga" in page
-    listing = client.get("/titles?kind=movie&franchise=Saga").text
+    assert "/titles?kind=movie&amp;saga=Saga" in page
+    listing = client.get("/titles?kind=movie&saga=Saga").text
     assert listing.index("Part One") < listing.index("Part Two") < listing.index("Part Three")
-    assert 'name="franchise" value="Saga"' in listing
+    assert 'name="saga" value="Saga"' in listing
 
 
-def test_franchise_with_a_shared_name_keeps_kinds_apart(client, conn):
-    film = add(conn, movie("Film", year=2001, franchise="Saga"))
-    add(conn, movie("Sequel", year=2005, franchise="Saga"))
-    show = add(conn, series("Show", year=2003, franchise="Saga"))
-    add(conn, TitleInput(kind=Kind.GAME, name="Quest", year=2004, franchise="Quest Saga"))
-    add(conn, TitleInput(kind=Kind.GAME, name="Other", year=2004, franchise="Saga"))
-    assert "Show" not in client.get(f"/titles/{film}").text
-    assert "franchise-pager" not in client.get(f"/titles/{show}").text
-    listing = client.get("/titles?kind=movie&franchise=Saga").text
-    assert "Film" in listing and "Show" not in listing and "Other" not in listing
+def test_saga_with_a_shared_name_keeps_kinds_apart(client, conn):
+    film = add(conn, movie("Film", year=2001, saga="Saga"))
+    add(conn, movie("Sequel", year=2005, saga="Saga"))
+    show_id = add(conn, show("Telly", year=2003, saga="Saga"))
+    add(conn, TitleInput(kind=Kind.GAME, name="Quest", year=2004, saga="Quest Saga"))
+    add(conn, TitleInput(kind=Kind.GAME, name="Other", year=2004, saga="Saga"))
+    assert "Telly" not in client.get(f"/titles/{film}").text
+    assert "saga-pager" not in client.get(f"/titles/{show_id}").text
+    listing = client.get("/titles?kind=movie&saga=Saga").text
+    assert "Film" in listing and "Telly" not in listing and "Other" not in listing
     game_form = client.get("/titles/new?kind=game").text
     assert '<option value="Quest Saga">' in game_form
     assert '<option value="Saga">' in game_form
     assert '<option value="Quest Saga">' not in client.get("/titles/new?kind=movie").text
 
 
-def test_favorites_do_not_reorder_a_franchise(client, conn):
-    add(conn, movie("Older", year=2001, franchise="Saga"))
-    newer = add(conn, movie("Newer", year=2005, franchise="Saga"))
+def test_favorites_do_not_reorder_a_saga(client, conn):
+    add(conn, movie("Older", year=2001, saga="Saga"))
+    newer = add(conn, movie("Newer", year=2005, saga="Saga"))
     with conn:
         library.toggle_favorite(conn, newer)
-    listing = client.get("/titles?kind=movie&franchise=Saga").text
+    listing = client.get("/titles?kind=movie&saga=Saga").text
     assert listing.index("Older") < listing.index("Newer")
 
 
-def test_franchise_through_the_form(client, conn):
-    add(conn, movie("One", franchise="Saga"))
+def test_saga_through_the_form(client, conn):
+    add(conn, movie("One", saga="Saga"))
     page = client.get("/titles/new?kind=movie").text
     assert '<option value="Saga">' in page
-    form = {"kind": "movie", "name": "Two", "franchise": "Saga"}
+    form = {"kind": "movie", "name": "Two", "saga": "Saga"}
     location = client.post("/titles", data=form).headers["location"]
-    assert 'name="franchise" value="Saga"' in client.get(f"{location}/edit").text
-    client.post(location, data={"name": "Two", "franchise": ""})
-    assert "Franchise:" not in client.get(location).text
+    assert 'name="saga" value="Saga"' in client.get(f"{location}/edit").text
+    client.post(location, data={"name": "Two", "saga": ""})
+    assert "Saga:" not in client.get(location).text
 
 
-def test_lone_franchise_title_has_no_pager(client, conn):
-    title_id = add(conn, movie("Only", franchise="Saga"))
+def test_lone_saga_title_has_no_pager(client, conn):
+    title_id = add(conn, movie("Only", saga="Saga"))
     page = client.get(f"/titles/{title_id}").text
-    assert "Franchise:" in page and "franchise-pager" not in page
+    assert "Saga:" in page and "saga-pager" not in page
 
 
 def test_games_tab_sorts_favorites_then_wanted_then_owned(client, conn):
@@ -1453,7 +1453,7 @@ def test_new_buttons_on_a_missing_title_give_a_404(client, url, data):
 
 def test_planned_plan_collects_every_planned_title(client, conn):
     add(conn, movie("Soon", status=Status.PLANNED))
-    add(conn, series("Later", status=Status.PLANNED))
+    add(conn, show("Later", status=Status.PLANNED))
     add(conn, TitleInput(kind=Kind.GAME, name="Hades", status=Status.PLANNED))
     add(
         conn,
@@ -1559,7 +1559,7 @@ PNG = bytes.fromhex(
 
 
 def test_episode_name_is_saved_and_shown(client, conn):
-    title_id = add(conn, series(seasons=(2,)))
+    title_id = add(conn, show(seasons=(2,)))
     url = f"/titles/{title_id}/episodes/1/1"
     client.post(f"{url}/details", data={"name": "Pilot"})
     assert library.get_episode(conn, title_id, 1, 1)["name"] == "Pilot"
@@ -1571,7 +1571,7 @@ def test_episode_name_is_saved_and_shown(client, conn):
 
 
 def test_season_edit_saves_episode_names(client, conn):
-    title_id = add(conn, series(seasons=(2,)))
+    title_id = add(conn, show(seasons=(2,)))
     form = {"episodes": "2", "name_1": "Pilot", "name_2": "Second"}
     client.post(f"/titles/{title_id}/seasons/1/details", data=form)
     assert library.get_episode(conn, title_id, 1, 2)["name"] == "Second"
@@ -1579,7 +1579,7 @@ def test_season_edit_saves_episode_names(client, conn):
 
 
 def test_clearing_an_episode_name_keeps_import_from_refilling_it(client, conn):
-    title_id = add(conn, series(seasons=(1,)))
+    title_id = add(conn, show(seasons=(1,)))
     url = f"/titles/{title_id}/episodes/1/1/details"
     client.post(url, data={"name": "Pilot"})
     client.post(url, data={"name": ""})

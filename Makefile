@@ -11,7 +11,7 @@ serve: ## Run the web app on http://127.0.0.1:8000
 	python -m plasma.web --reload
 seed: ## Fill the local library with demo data
 	python -m plasma.seed
-import: ## Import movies and series from info/
+import: ## Import movies and shows from info/
 	python -m plasma.importer info
 test: ## Run the test suite
 	python -m pytest --cov

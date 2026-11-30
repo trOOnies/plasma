@@ -87,7 +87,7 @@ def describe_errors(error: ValidationError) -> list[str]:
 
 class Kind(str, Enum):
     MOVIE = "movie"
-    SERIES = "series"
+    SHOW = "show"
     GAME = "game"
 
 
@@ -139,7 +139,7 @@ class PlatformKind(str, Enum):
         return "Streaming Platforms" if self is PlatformKind.STREAMING else "Game Consoles"
 
 
-GENRES = {Kind.MOVIE: SCREEN_GENRES, Kind.SERIES: SCREEN_GENRES, Kind.GAME: GAME_GENRES}
+GENRES = {Kind.MOVIE: SCREEN_GENRES, Kind.SHOW: SCREEN_GENRES, Kind.GAME: GAME_GENRES}
 
 
 def guess_platform_kind(name: str) -> PlatformKind:
@@ -216,7 +216,7 @@ class TitleInput(Details):
     genres: list[Annotated[str, Field(min_length=1, max_length=50)]] = Field(default_factory=list)
     hours_played: int | None = Field(default=None, ge=0, le=MAX_HOURS_PLAYED)
     producer: str = Field(default="", max_length=200)
-    franchise: str = Field(default="", max_length=200)
+    saga: str = Field(default="", max_length=200)
     notes: str = ""
     watched_on: date | None = None
     seasons: list[int] = Field(default_factory=list, max_length=MAX_SEASONS)
@@ -226,7 +226,7 @@ class TitleInput(Details):
     def blank_is_none(cls, value: Any) -> Any:
         return None if value == "" else value
 
-    @field_validator("producer", "franchise", "notes", mode="before")
+    @field_validator("producer", "saga", "notes", mode="before")
     @classmethod
     def none_is_blank(cls, value: Any) -> Any:
         return "" if value is None else value
@@ -266,15 +266,15 @@ class TitleInput(Details):
 
     @model_validator(mode="after")
     def check_kind_fields(self) -> "TitleInput":
-        if self.kind is not Kind.SERIES and self.seasons:
-            raise ValueError("seasons only apply to series")
+        if self.kind is not Kind.SHOW and self.seasons:
+            raise ValueError("seasons only apply to shows")
         if self.kind is not Kind.GAME and self.hours_played is not None:
             raise ValueError("hours_played only applies to games")
         if self.kind is Kind.GAME and self.duration:
             raise ValueError("duration doesn't apply to games, so use hours_played")
-        if self.kind is Kind.SERIES and self.watched_on:
-            raise ValueError("watched_on doesn't apply to series")
-        if self.kind is Kind.SERIES and self.duration:
+        if self.kind is Kind.SHOW and self.watched_on:
+            raise ValueError("watched_on doesn't apply to shows")
+        if self.kind is Kind.SHOW and self.duration:
             raise ValueError("duration only applies to movies, so set it on each episode")
         self._check_game_modes()
         self._check_genres()
@@ -437,7 +437,8 @@ class WatchEntry(ImportEntry):
 class WatchFile(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    # Version 1 files say nothing about favorites and ownership.
-    plasma_watch_data: Literal[1, 2]
+    # Version 1 files say nothing about favorites and ownership, and versions before 3
+    # call a show a series.
+    plasma_watch_data: Literal[1, 2, 3]
     exported_on: date | None = None
     titles: list[WatchEntry]

@@ -187,9 +187,9 @@ def require_episode(
     return episode
 
 
-def require_series(conn: sqlite3.Connection, title_id: int) -> sqlite3.Row:
+def require_show(conn: sqlite3.Connection, title_id: int) -> sqlite3.Row:
     title = require_title(conn, title_id)
-    if title["kind"] != Kind.SERIES.value:
+    if title["kind"] != Kind.SHOW.value:
         raise HTTPException(status_code=404)
     return title
 
@@ -263,7 +263,7 @@ def title_form(
     release_date: str = Form(""),
     hours_played: str = Form(""),
     producer: str = Form(""),
-    franchise: str = Form(""),
+    saga: str = Form(""),
     description: str = Form(""),
     notes: str = Form(""),
     watched_on: str = Form(""),
@@ -281,7 +281,7 @@ def title_form(
         "release_date": release_date,
         "hours_played": hours_played,
         "producer": producer,
-        "franchise": franchise,
+        "saga": saga,
         "description": description,
         "notes": notes,
         "watched_on": watched_on,
@@ -309,7 +309,7 @@ def parse_form(form: dict[str, Any]) -> TitleInput:
         if not form["multiplayer"]:
             values["multiplayer_status"] = MultiplayerStatus.NONE.value
     data = TitleInput(**values)
-    if data.kind is not Kind.SERIES and data.status is Status.COMPLETED and not data.watched_on:
+    if data.kind is not Kind.SHOW and data.status is Status.COMPLETED and not data.watched_on:
         return data.model_copy(update={"watched_on": date.today()})
     return data
 
@@ -329,7 +329,7 @@ def render_form(
         "title_id": title_id,
         "platforms": library.list_platforms(conn),
         "platform_ids": platform_ids,
-        "franchises": library.list_franchises(conn, Kind(form["kind"])),
+        "sagas": library.list_sagas(conn, Kind(form["kind"])),
         "genre_options": GAME_GENRES if form["kind"] == "game" else SCREEN_GENRES,
     }
     return templates.TemplateResponse(request, "form.html", context, status_code=status_code)
@@ -338,7 +338,7 @@ def render_form(
 @router.get("/", response_class=HTMLResponse)
 def home(request: Request, conn: Conn) -> Response:
     watching = library.list_titles(
-        conn, Kind.SERIES, Status.WATCHING, order="t.updated_at DESC, t.id DESC"
+        conn, Kind.SHOW, Status.WATCHING, order="t.updated_at DESC, t.id DESC"
     )
     today = date.today()
     context = {
@@ -365,11 +365,11 @@ def titles(
     ownership: OwnershipFilter = None,
     genre: str = "",
     age: AgeFilter = None,
-    franchise: str = "",
+    saga: str = "",
     page: int = 1,
 ) -> Response:
-    if franchise:
-        order = library.FRANCHISE_ORDER
+    if saga:
+        order = library.SAGA_ORDER
     elif kind is Kind.GAME:
         order = library.GAME_TAB_ORDER
     else:
@@ -384,7 +384,7 @@ def titles(
         ownership=ownership,
         genre=genre,
         age_restriction=age,
-        franchise=franchise,
+        saga=saga,
     )
     shown, pages = paginate(request, matches, page)
     context = {
@@ -397,7 +397,7 @@ def titles(
         "ownership": ownership,
         "genre": genre,
         "age": age,
-        "franchise": franchise,
+        "saga": saga,
         "genre_options": GENRES[kind] if kind else sorted({*SCREEN_GENRES, *GAME_GENRES}),
     }
     return templates.TemplateResponse(request, "library.html", context)
@@ -447,7 +447,7 @@ def create_title(
 @router.get("/titles/{title_id}", response_class=HTMLResponse)
 def title_detail(request: Request, conn: Conn, title_id: int) -> Response:
     title = require_title(conn, title_id)
-    earlier, later = library.franchise_neighbors(conn, title)
+    earlier, later = library.saga_neighbors(conn, title)
     context = {
         "title": title,
         "earlier": earlier,
@@ -473,7 +473,7 @@ FORM_COLUMNS = (
     "release_date",
     "hours_played",
     "producer",
-    "franchise",
+    "saga",
     "description",
     "notes",
     "watched_on",
@@ -740,7 +740,7 @@ def next_season(conn: sqlite3.Connection, title_id: int) -> int:
 
 @router.get("/titles/{title_id}/seasons/new", response_class=HTMLResponse)
 def new_season(request: Request, conn: Conn, title_id: int) -> Response:
-    title = require_series(conn, title_id)
+    title = require_show(conn, title_id)
     return render_new_season(request, title, next_season(conn, title_id))
 
 
@@ -748,10 +748,10 @@ def new_season(request: Request, conn: Conn, title_id: int) -> Response:
 def create_season(
     request: Request, conn: Conn, title_id: int, episodes: str = Form("")
 ) -> Response:
-    title = require_series(conn, title_id)
+    title = require_show(conn, title_id)
     season = next_season(conn, title_id)
     if season > MAX_SEASONS:
-        errors = [f"A series can have up to {MAX_SEASONS} seasons."]
+        errors = [f"A show can have up to {MAX_SEASONS} seasons."]
         return render_new_season(request, title, season, episodes, errors, 422)
     try:
         data = SeasonInput(episodes=episodes)

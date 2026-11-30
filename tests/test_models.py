@@ -36,13 +36,13 @@ def test_numeric_name_is_kept_as_text():
     ],
 )
 def test_seasons_formats(value, expected):
-    assert TitleInput(kind=Kind.SERIES, name="Show", seasons=value).seasons == expected
+    assert TitleInput(kind=Kind.SHOW, name="Show", seasons=value).seasons == expected
 
 
 @pytest.mark.parametrize("value", ["7, 13", 0, -3, 1000, [1] * 100])
 def test_seasons_rejected(value):
     with pytest.raises(ValidationError):
-        TitleInput(kind=Kind.SERIES, name="Show", seasons=value)
+        TitleInput(kind=Kind.SHOW, name="Show", seasons=value)
 
 
 @pytest.mark.parametrize("rating", [0, 6])
@@ -54,20 +54,20 @@ def test_rating_range(rating):
 def test_kind_specific_fields():
     with pytest.raises(ValidationError, match="seasons only apply"):
         TitleInput(kind="movie", name="Film", seasons=[3])
-    with pytest.raises(ValidationError, match="watched_on doesn't apply to series"):
-        TitleInput(kind="series", name="Show", watched_on="2024-01-01")
+    with pytest.raises(ValidationError, match="watched_on doesn't apply to shows"):
+        TitleInput(kind="show", name="Show", watched_on="2024-01-01")
 
 
 @pytest.mark.parametrize("code", ["S02E05", "s2e5", " S2E05 "])
 def test_watched_through_codes(code):
-    entry = ImportEntry(kind="series", name="Show", seasons=[3, 5], watched_through=code)
+    entry = ImportEntry(kind="show", name="Show", seasons=[3, 5], watched_through=code)
     assert entry.watched_through == (2, 5)
 
 
 @pytest.mark.parametrize("code", ["S03E01", "S02E06", "S00E01", "S01E00", "next", "2x5"])
 def test_watched_through_must_be_a_listed_episode(code):
     with pytest.raises(ValidationError):
-        ImportEntry(kind="series", name="Show", seasons=[3, 5], watched_through=code)
+        ImportEntry(kind="show", name="Show", seasons=[3, 5], watched_through=code)
 
 
 @pytest.mark.parametrize("image", ["poster.jpg", "My Poster.PNG", "a.webp"])
@@ -104,7 +104,7 @@ def test_game_rejects_fields_of_other_kinds(fields):
         TitleInput(kind="game", name="Hades", **fields)
 
 
-@pytest.mark.parametrize("kind", ["movie", "series"])
+@pytest.mark.parametrize("kind", ["movie", "show"])
 def test_hours_played_only_applies_to_games(kind):
     with pytest.raises(ValidationError, match="hours_played only applies to games"):
         TitleInput(kind=kind, name="Title", hours_played=5)
@@ -132,7 +132,7 @@ def test_import_accepts_playing_as_a_status():
 
 
 def test_producer_is_stored_on_every_kind():
-    for kind in ("movie", "series", "game"):
+    for kind in ("movie", "show", "game"):
         assert TitleInput(kind=kind, name="Title", producer=" Studio ").producer == "Studio"
 
 
@@ -140,14 +140,14 @@ def test_blank_producer_from_yaml():
     assert TitleInput(kind="movie", name="Film", producer=None).producer == ""
 
 
-@pytest.mark.parametrize("kind", ["movie", "series"])
+@pytest.mark.parametrize("kind", ["movie", "show"])
 def test_ownership_only_applies_to_games(kind):
     with pytest.raises(ValidationError, match="ownership only applies to games"):
         ImportEntry(kind=kind, name="Title", ownership="owned")
 
 
-def test_anime_is_a_genre_for_series_and_movies():
-    assert TitleInput(kind="series", name="Show", genres=["anime"]).genres == ["Anime"]
+def test_anime_is_a_genre_for_shows_and_movies():
+    assert TitleInput(kind="show", name="Show", genres=["anime"]).genres == ["Anime"]
     assert TitleInput(kind="movie", name="Film", genres=["Anime"]).genres == ["Anime"]
 
 
@@ -162,14 +162,14 @@ def test_favorites_is_a_reserved_plan_name(name):
         PlanInput(name=name)
 
 
-def test_series_duration_is_rejected():
+def test_show_duration_is_rejected():
     with pytest.raises(ValidationError, match="duration only applies to movies"):
-        TitleInput(kind="series", name="Show", duration=45)
+        TitleInput(kind="show", name="Show", duration=45)
 
 
 def test_episode_details_in_an_import_entry():
     entry = ImportEntry(
-        kind="series",
+        kind="show",
         name="Show",
         seasons=[2],
         episodes={"s1e2": {"duration": 45, "description": "Plot"}},
@@ -183,7 +183,7 @@ def test_episode_details_in_an_import_entry():
 )
 def test_bad_episode_details_are_rejected(episodes):
     with pytest.raises(ValidationError):
-        ImportEntry(kind="series", name="Show", seasons=[2], episodes=episodes)
+        ImportEntry(kind="show", name="Show", seasons=[2], episodes=episodes)
 
 
 @pytest.mark.parametrize("url", ["", "https://a.com", "http://a.com/b", "HTTPS://A.COM"])

@@ -2,19 +2,19 @@
 
 # plasma
 
-Personal tracker for TV series, movies, games and the influencers you follow. A FastAPI app with server-rendered pages, backed by a local SQLite file.
+Personal tracker for TV shows, movies, games and the influencers you follow. A FastAPI app with server-rendered pages, backed by a local SQLite file.
 
-- Track movies and series as planned, watching, completed or dropped, with notes and a rating of 1 to 5 stars, which episodes can have too. Titles start with no status.
-- Link series, movies or games into a franchise, and step through it in release order. Each franchise holds one type only, so a Harry Potter movie franchise and game franchise stay separate.
+- Track movies and shows as planned, watching, completed or dropped, with notes and a rating of 1 to 5 stars, which episodes can have too. Titles start with no status.
+- Link shows, movies or games into a saga, and step through it in release order. Each saga holds one type only, so a Harry Potter movie saga and game saga stay separate.
 - Track games too, with the hours you've played and whether you want or own each one. Singleplayer and multiplayer each keep their own status, and multiplayer can't be completed.
 - Tag titles with genres and an age restriction, then filter the library by either.
-- Group series, movies and games into plans, like playlists. Built-in plans hold everything you've marked with a heart (Favorites) or as planned (Planned).
-- Add seasons with New season, change them with the pencil icon, and tick off episodes one at a time or by season. A series' status follows its progress.
+- Group shows, movies and games into plans, like playlists. Built-in plans hold everything you've marked with a heart (Favorites) or as planned (Planned).
+- Add seasons with New season, change them with the pencil icon, and tick off episodes one at a time or by season. A show's status follows its progress.
 - See what to watch next on the home page, and search, filter and page through the library.
 - Keep a duration, release date and description for every movie and episode.
 - See what's upcoming and what just came out on the home page.
 - Keep one central list of platforms, split into Streaming Platforms and Game Consoles, and record where each title can be watched or played. Give each platform a profile picture on its page, shown there and next to its name on the Platforms tab.
-- Browse the Series, Movies and Games tabs as a grid of images. Mark favorites, which go to the top of their tab, and show an image on each title's and platform's page.
+- Browse the Shows, Movies and Games tabs as a grid of images. Mark favorites, which go to the top of their tab, and show an image on each title's and platform's page.
 - Load your titles from YAML files in `info/`.
 - Export your watch statuses and ratings to a small file, and import such a file on any machine.
 - Compare with someone else's file on the Duo tab, to see what you could watch or play together.
@@ -42,7 +42,7 @@ make serve    # Run the app on http://127.0.0.1:8000
 | Command | What it does |
 | --- | --- |
 | `make serve` | Run the web app, reloading when the code changes |
-| `make import` | Import movies and series from `info/` |
+| `make import` | Import movies and shows from `info/` |
 | `make seed` | Fill the library with demo data from `src/plasma/demo.yaml` |
 | `make test` | Run the pytest suite with coverage |
 | `make lint` | Run ruff and apply its fixes |
@@ -65,11 +65,11 @@ The Export and Import cards, side by side at the bottom of the Duo tab, export a
 
 ```json
 {
-  "plasma_watch_data": 2,
+  "plasma_watch_data": 3,
   "exported_on": "2026-11-02",
   "titles": [
     {"kind": "movie", "name": "Arrival", "year": 2016, "status": "completed", "rating": 5, "watched_on": "2024-03-02", "favorite": true},
-    {"kind": "series", "name": "The Wire", "year": 2002, "status": "watching", "seasons": [13, 12], "watched": [[1, 1, 13], [2, 1, 4]], "episodes": {"S01E01": {"rating": 4}}},
+    {"kind": "show", "name": "The Wire", "year": 2002, "status": "watching", "seasons": [13, 12], "watched": [[1, 1, 13], [2, 1, 4]], "episodes": {"S01E01": {"rating": 4}}},
     {"kind": "game", "name": "Hades", "year": 2020, "multiplayer": true, "multiplayer_status": "planned", "ownership": "owned"}
   ]
 }
@@ -79,7 +79,7 @@ Each item of `watched` is a season and its first and last watched episodes. Anyt
 
 Loading a file overwrites what this machine has:
 
-- Titles in the file take its status, multiplayer status, rating, watch date, favorite and ownership, even where the file leaves them blank. Version 1 files don't hold favorites or ownership, so loading one leaves those alone. So do their episodes' watched state and ratings. A title in the file that isn't in your library is added, even one you deleted.
+- Titles in the file take its status, multiplayer status, rating, watch date, favorite and ownership, even where the file leaves them blank. Version 1 files don't hold favorites or ownership, so loading one leaves those alone. So do their episodes' watched state and ratings. A title in the file that isn't in your library is added, even one you deleted. Files before version 3 say `series` for a show, and still load.
 - Titles that aren't in the file stay as they are, and so do seasons the file doesn't list. Everything else about a title, such as its notes, stays too.
 - Episode watch dates aren't in the file. An episode that stays watched keeps its date, and a newly watched one has none.
 - If anything in the file is invalid, the app lists every problem and changes nothing.
@@ -95,9 +95,9 @@ The Duo tab takes another person's watch data file and lists what you could enjo
 | --- | --- |
 | Favorites of you both | Titles you've both marked as favorites |
 | Planned by you both | Titles you've both marked Planned |
-| In progress for you both | Series and games you're both on, with where each of you is up to |
-| Rewatch together | Series and movies you've both completed, unless one of you rated them under 4 stars |
-| They loved, you haven't seen | Series, movies and multiplayer games they rated 4 or 5 stars and you haven't started |
+| In progress for you both | Shows and games you're both on, with where each of you is up to |
+| Rewatch together | Shows and movies you've both completed, unless one of you rated them under 4 stars |
+| They loved, you haven't seen | Shows, movies and multiplayer games they rated 4 or 5 stars and you haven't started |
 | You loved, they haven't seen | The same the other way round |
 | Multiplayer games you both own | Owned by both, with multiplayer on for either of you |
 | Other games you both own | The rest of the games you both own |
@@ -118,19 +118,19 @@ The app needs this layout:
 ```
 info/
   movie.yaml
-  series.yaml
+  show.yaml
   game.yaml
   platform.yaml
   images/
     movie/
-    series/
+    show/
     game/
     platform/
 ```
 
 If any of these is missing, `make serve` and `make import` create it empty. `make serve` then stops with an error explaining why, so add your titles, run `make import` and start it again. An empty YAML file is valid, so the next `make serve` starts normally.
 
-Every `.yaml` or `.yml` file in `info/` is imported, and each one can hold any of the `streaming_service`, `game_console`, `movie`, `series` and `game` lists:
+Every `.yaml` or `.yml` file in `info/` is imported, and each one can hold any of the `streaming_service`, `game_console`, `movie`, `show` and `game` lists:
 
 ```yaml
 # platform.yaml
@@ -149,7 +149,7 @@ movie:
     producer: FilmNation Entertainment
     status: completed      # planned, watching, completed or dropped. Blank by default.
     rating: 5              # 1 to 5 stars.
-    franchise: Arrival     # Movies sharing this link up in release order.
+    saga: Arrival          # Movies sharing this link up in release order.
     duration: 116          # Minutes.
     release_date: 2016-11-11
     genres: [Drama, Sci-Fi]        # From the app's genre list, which differs for games.
@@ -160,8 +160,8 @@ movie:
     notes: Worth a rewatch.        # Your own thoughts.
     image: arrival.jpg             # A file in info/images/movie/.
 
-# series.yaml
-series:
+# show.yaml
+show:
   - name: The Wire
     year: 2002
     seasons: [13, 12, 12, 13, 10]   # Episodes per season.
@@ -194,9 +194,9 @@ game:
 
 A game needs `singleplayer`, `multiplayer` or both, and a mode that's off can't have a status.
 
-In the app, a series starts without seasons. Use **New season** on its page to add one, and the pencil icon next to a season to change its size or episode details. Only the last season can be deleted.
+In the app, a show starts without seasons. Use **New season** on its page to add one, and the pencil icon next to a season to change its size or episode details. Only the last season can be deleted.
 
-The home page's Upcoming section shows releases in the next 90 days, and Just released shows the last 30. A series appears through its own `release_date` or any episode's, so give a new season's first episode a date to see it there.
+The home page's Upcoming section shows releases in the next 90 days, and Just released shows the last 30. A show appears through its own `release_date` or any episode's, so give a new season's first episode a date to see it there.
 
 Titles are matched by kind, name (ignoring case) and year, so two films can share a name if their years differ.
 
@@ -214,8 +214,8 @@ A repeat import does these things and nothing else:
 
 - Adds new titles, except ones you deleted or renamed in the app.
 - Adds new platforms, except ones you deleted or renamed in the app, fills in a platform's blank `url` or `release_year` and sets its `image`, though a profile picture added in the app is shown instead. A platform that already exists keeps its type, which you can change on its page.
-- Adds episodes for longer `seasons` lists, unless you removed them in the app and the list doesn't go past them. A completed series goes back to watching.
-- Fills in a rating, age restriction, duration, hours played, producer, franchise, release date, episode name, description, notes, genres or platforms that are still blank, for titles and episodes, unless you emptied them in the app.
+- Adds episodes for longer `seasons` lists, unless you removed them in the app and the list doesn't go past them. A completed show goes back to watching.
+- Fills in a rating, age restriction, duration, hours played, producer, saga, release date, episode name, description, notes, genres or platforms that are still blank, for titles and episodes, unless you emptied them in the app.
 - Turns on `multiplayer`, with its `multiplayer_status`, for a game where neither the app nor an earlier import has set it. If that entry also says `singleplayer: false`, singleplayer goes off too, unless the game already has a status for it.
 - Sets the `image`, replacing any previous one. Images can only be set from `info/`.
 
