@@ -231,6 +231,73 @@ def test_toggle_unknown_episode(conn):
     assert library.toggle_episode(conn, title_id, 1, 9) is False
 
 
+def any_order_show(conn, seasons=(3, 2)):
+    title_id = library.create_title(conn, show(seasons=seasons))
+    library.set_any_order(conn, title_id, True)
+    return title_id
+
+
+def test_a_show_starts_in_order(conn):
+    title_id = library.create_title(conn, show(seasons=(3,)))
+    assert library.get_title(conn, title_id)["any_order"] == 0
+    library.toggle_episode(conn, title_id, 1, 3)
+    assert watched_flags(conn, title_id) == [[1, 1, 1]]
+
+
+def test_any_order_marks_only_the_clicked_episode(conn):
+    title_id = any_order_show(conn)
+    library.toggle_episode(conn, title_id, 2, 1)
+    library.toggle_episode(conn, title_id, 1, 2)
+    assert watched_flags(conn, title_id) == [[0, 1, 0], [1, 0]]
+    assert library.get_episode(conn, title_id, 2, 1)["watched_on"] == date.today().isoformat()
+    assert status_of(conn, title_id) == "watching"
+
+
+def test_any_order_unmarks_only_the_clicked_episode(conn):
+    title_id = any_order_show(conn)
+    library.mark_season(conn, title_id, 1, True)
+    library.toggle_episode(conn, title_id, 2, 2)
+    library.toggle_episode(conn, title_id, 1, 2)
+    assert watched_flags(conn, title_id) == [[1, 0, 1], [0, 1]]
+
+
+def test_any_order_marks_only_the_clicked_season(conn):
+    title_id = any_order_show(conn, seasons=(2, 2, 2))
+    library.mark_season(conn, title_id, 2, True)
+    assert watched_flags(conn, title_id) == [[0, 0], [1, 1], [0, 0]]
+    library.mark_season(conn, title_id, 2, False)
+    assert watched_flags(conn, title_id) == [[0, 0], [0, 0], [0, 0]]
+
+
+def test_any_order_next_episode_is_the_earliest_unwatched_one(conn):
+    title_id = any_order_show(conn)
+    library.toggle_episode(conn, title_id, 1, 1)
+    library.toggle_episode(conn, title_id, 1, 3)
+    library.toggle_episode(conn, title_id, 2, 2)
+    assert library.next_episode(conn, title_id)["number"] == 2
+    library.watch_next(conn, title_id)
+    assert watched_flags(conn, title_id) == [[1, 1, 1], [0, 1]]
+    library.watch_next(conn, title_id)
+    assert library.next_episode(conn, title_id) is None
+    assert status_of(conn, title_id) == "completed"
+
+
+def test_turning_any_order_off_keeps_episodes_and_marks_in_order_again(conn):
+    title_id = any_order_show(conn)
+    library.toggle_episode(conn, title_id, 2, 1)
+    library.set_any_order(conn, title_id, False)
+    assert watched_flags(conn, title_id) == [[0, 0, 0], [1, 0]]
+    library.toggle_episode(conn, title_id, 1, 2)
+    assert watched_flags(conn, title_id) == [[1, 1, 0], [1, 0]]
+
+
+def test_editing_a_show_keeps_any_order(conn):
+    title_id = any_order_show(conn)
+    library.update_title(conn, title_id, show(name="Renamed"))
+    library.add_season(conn, title_id, 4)
+    assert library.get_title(conn, title_id)["any_order"] == 1
+
+
 def test_mark_through(conn):
     title_id = library.create_title(conn, show(seasons=(3, 3)))
     library.mark_through(conn, title_id, 2, 1)

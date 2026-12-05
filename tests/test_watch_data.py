@@ -185,6 +185,17 @@ def test_load_overwrites_episodes_and_keeps_dates_that_stay_watched(conn):
     assert library.get_title(conn, title_id)["status"] == Status.WATCHING.value
 
 
+def test_load_and_import_keep_any_order(conn):
+    title_id = add(conn, show("Show", seasons=(3,)))
+    with conn:
+        library.set_any_order(conn, title_id, True)
+    apply(conn, file_with({"kind": "show", "name": "Show", "seasons": [3], "watched": [[1, 3, 3]]}))
+    with conn:
+        import_entries(conn, [ImportEntry(kind=Kind.SHOW, name="Show", seasons=[4])], [])
+    assert library.get_title(conn, title_id)["any_order"] == 1
+    assert "any_order" not in json.dumps(watch_data.export(conn))
+
+
 def test_load_grows_seasons_and_leaves_ones_the_file_does_not_list(conn):
     title_id = add(conn, show("Show", seasons=(2, 2)))
     with conn:

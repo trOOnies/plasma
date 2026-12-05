@@ -606,6 +606,10 @@ button.star.filled svg { fill: currentColor; }
 .notes { white-space: pre-wrap; color: var(--muted); }
 
 .season { margin-top: 24px; scroll-margin-top: 12px; }
+.episodes-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 1em 0; }
+.episodes-head p { margin: 0; }
+.episodes-head form { margin-left: auto; }
+.any-order[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
 .season-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; }
 .season-head h2 { margin: 0; }
 .season-head button { margin-left: auto; }

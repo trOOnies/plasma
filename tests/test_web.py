@@ -465,6 +465,44 @@ def test_episode_page(client, conn):
     assert f'href="/titles/{title_id}/episodes/2/1"' in page
 
 
+def test_any_order_button_on_a_show_page(client, conn):
+    title_id = add(conn, show(seasons=(2, 2)))
+    page = client.get(f"/titles/{title_id}").text
+    assert 'name="any_order" value="true"' in page and "Watch in any order" in page
+
+    response = client.post(f"/titles/{title_id}/any-order", data={"any_order": "true"})
+    assert response.headers["location"] == f"/titles/{title_id}#episodes"
+    page = client.get(f"/titles/{title_id}").text
+    assert 'name="any_order" value="false"' in page and "✓ Watch in any order" in page
+
+    client.post(f"/titles/{title_id}/episodes/2/2")
+    client.post(f"/titles/{title_id}/seasons/1", data={"watched": "true"})
+    assert library.get_title(conn, title_id)["episodes_watched"] == 3
+    assert "Watched S02E01" in client.get("/").text
+    client.post(f"/titles/{title_id}/next", data={"back": "home"})
+    assert library.get_title(conn, title_id)["status"] == "completed"
+
+    client.post(f"/titles/{title_id}/any-order", data={"any_order": "false"})
+    assert library.get_title(conn, title_id)["any_order"] == 0
+
+
+def test_any_order_only_applies_to_shows(client, conn):
+    title_id = add(conn, movie())
+    assert "Watch in any order" not in client.get(f"/titles/{title_id}").text
+    response = client.post(f"/titles/{title_id}/any-order", data={"any_order": "true"})
+    assert response.status_code == 404
+    response = client.post("/titles/999/any-order", data={"any_order": "true"})
+    assert response.status_code == 404
+
+
+def test_editing_a_show_through_the_form_keeps_any_order(client, conn):
+    title_id = add(conn, show(seasons=(2,)))
+    client.post(f"/titles/{title_id}/any-order", data={"any_order": "true"})
+    client.post(f"/titles/{title_id}", data={"name": "Renamed"})
+    title = library.get_title(conn, title_id)
+    assert (title["name"], title["any_order"]) == ("Renamed", 1)
+
+
 def test_episode_page_toggle_stays_on_the_episode(client, conn):
     title_id = add(conn, show(seasons=(2,)))
     url = f"/titles/{title_id}/episodes/1/1"

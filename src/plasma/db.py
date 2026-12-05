@@ -9,7 +9,7 @@ from plasma.models import PlatformKind, guess_platform_kind
 
 DEFAULT_PATH = Path("local/plasma.db")
 
-SCHEMA_VERSION = 14
+SCHEMA_VERSION = 15
 
 MULTIPLAYER_STATUS_COLUMN = """TEXT NOT NULL DEFAULT 'none'
         CHECK (multiplayer_status IN ('none', 'planned', 'watching', 'dropped'))"""
@@ -43,6 +43,8 @@ TITLES_COLUMNS = f"""
     notes TEXT NOT NULL DEFAULT '',
     favorite INTEGER NOT NULL DEFAULT 0,
     ownership {OWNERSHIP_COLUMN},
+    -- A show whose episodes are ticked off one at a time, leaving earlier ones alone.
+    any_order INTEGER NOT NULL DEFAULT 0,
     image TEXT,
     watched_on TEXT,
     updated_at TEXT NOT NULL DEFAULT (datetime('now'))
@@ -205,6 +207,7 @@ ADDED_COLUMNS = {
         "multiplayer_status": MULTIPLAYER_STATUS_COLUMN,
         "age_restriction": AGE_RESTRICTION_COLUMN,
         "saga": "TEXT NOT NULL DEFAULT ''",
+        "any_order": "INTEGER NOT NULL DEFAULT 0",
     },
     "platforms": {
         "kind": PLATFORM_KIND_COLUMN,
@@ -226,7 +229,7 @@ SHOW_KIND = "CASE kind WHEN 'series' THEN 'show' ELSE kind END"
 COPIED_COLUMNS = (
     "id, kind, name, year, duration, release_date, hours_played, producer,"
     " description, notes, favorite, image, watched_on, updated_at,"
-    " singleplayer, multiplayer, multiplayer_status, age_restriction, saga"
+    " singleplayer, multiplayer, multiplayer_status, age_restriction, saga, any_order"
 )
 
 

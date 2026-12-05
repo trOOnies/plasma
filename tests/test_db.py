@@ -370,3 +370,18 @@ def test_upgrade_from_version_13_renames_series_to_show_and_franchise_to_saga(db
     with conn:
         library.create_title(conn, TitleInput(kind="show", name="New"))
     conn.close()
+
+
+def test_upgrade_from_version_14_starts_every_show_in_order(db_path):
+    conn = connect(db_path)
+    with conn:
+        title_id = library.create_title(conn, TitleInput(kind="show", name="Show", seasons=[2]))
+        library.toggle_episode(conn, title_id, 1, 2)
+    conn.executescript("ALTER TABLE titles DROP COLUMN any_order; PRAGMA user_version = 14;")
+    conn.close()
+
+    conn = connect(db_path)
+    title = library.get_title(conn, title_id)
+    assert (title["any_order"], title["episodes_watched"]) == (0, 2)
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION
+    conn.close()

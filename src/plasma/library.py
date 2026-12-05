@@ -12,6 +12,8 @@ until the user changes it. Shows without episode data keep whatever status was s
 
 Marking an episode or season watched also marks everything before it. Clicking a
 watched episode moves progress back to it, or unmarks it if it's the last one watched.
+A show set to any order skips all that: a click marks or unmarks only what was clicked.
+Either way, the next episode is the first one in the show that isn't watched yet.
 """
 
 import sqlite3
@@ -720,20 +722,34 @@ def _mark(conn: sqlite3.Connection, title_id: int, where: str, params: tuple, wa
     return cursor.rowcount
 
 
+def set_any_order(conn: sqlite3.Connection, title_id: int, any_order: bool) -> None:
+    """Let a show be watched in any order. Turning it off leaves watched episodes alone."""
+    conn.execute("UPDATE titles SET any_order = ? WHERE id = ?", (any_order, title_id))
+
+
+def _is_any_order(conn: sqlite3.Connection, title_id: int) -> bool:
+    row = conn.execute("SELECT any_order FROM titles WHERE id = ?", (title_id,)).fetchone()
+    return bool(row and row["any_order"])
+
+
 def toggle_episode(conn: sqlite3.Connection, title_id: int, season: int, number: int) -> bool:
     """Apply a click on an episode. Returns False if there is no such episode."""
     episode = get_episode(conn, title_id, season, number)
     if episode is None:
         return False
-    if not episode["watched"]:
+    this_one = "season = ? AND number = ?"
+    if _is_any_order(conn, title_id):
+        _mark(conn, title_id, this_one, (season, number), not episode["watched"])
+    elif not episode["watched"]:
         _mark(conn, title_id, UP_TO_EPISODE, (season, season, number), True)
     elif not _mark(conn, title_id, AFTER_EPISODE, (season, season, number), False):
-        _mark(conn, title_id, "season = ? AND number = ?", (season, number), False)
+        _mark(conn, title_id, this_one, (season, number), False)
     return True
 
 
 def mark_season(conn: sqlite3.Connection, title_id: int, season: int, watched: bool) -> None:
-    _mark(conn, title_id, "season <= ?" if watched else "season = ?", (season,), watched)
+    with_earlier = watched and not _is_any_order(conn, title_id)
+    _mark(conn, title_id, "season <= ?" if with_earlier else "season = ?", (season,), watched)
 
 
 def mark_through(conn: sqlite3.Connection, title_id: int, season: int, number: int) -> None:

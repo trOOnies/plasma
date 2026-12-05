@@ -594,6 +594,14 @@ def watch_next(conn: Conn, title_id: int, back: str = Form("")) -> Response:
     return redirect("/" if back == "home" else f"/titles/{title_id}")
 
 
+@router.post("/titles/{title_id}/any-order")
+def set_any_order(conn: Conn, title_id: int, any_order: bool = Form(...)) -> Response:
+    require_show(conn, title_id)
+    with conn:
+        library.set_any_order(conn, title_id, any_order)
+    return redirect(f"/titles/{title_id}#episodes")
+
+
 @router.post("/titles/{title_id}/episodes/{season}/{number}")
 def toggle_episode(
     conn: Conn, title_id: int, season: int, number: int, back: str = Form("")

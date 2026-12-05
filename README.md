@@ -10,6 +10,7 @@ Personal tracker for TV shows, movies, games and the influencers you follow. A F
 - Tag titles with genres and an age restriction, then filter the library by either.
 - Group shows, movies and games into plans, like playlists. Built-in plans hold everything you've marked with a heart (Favorites) or as planned (Planned).
 - Add seasons with New season, change them with the pencil icon, and tick off episodes one at a time or by season. A show's status follows its progress.
+- Watch a show in any order by turning on Watch in any order on its page. Ticking an episode then leaves the ones before it alone, and the next episode is the earliest one you haven't watched.
 - See what to watch next on the home page, and search, filter and page through the library.
 - Keep a duration, release date and description for every movie and episode.
 - See what's upcoming and what just came out on the home page.

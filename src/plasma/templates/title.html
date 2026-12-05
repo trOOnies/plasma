@@ -103,7 +103,14 @@
 {% if title.kind == "show" %}
   {% if seasons %}
   {{ progress(title) }}
-  <p class="muted">{{ title.episodes_watched }} of {{ title.episodes_total }} episodes watched</p>
+  <div class="episodes-head" id="episodes">
+    <p class="muted">{{ title.episodes_watched }} of {{ title.episodes_total }} episodes watched</p>
+    <form method="post" action="/titles/{{ title.id }}/any-order">
+      <button class="small any-order" name="any_order" value="{{ 'false' if title.any_order else 'true' }}"
+              aria-pressed="{{ 'true' if title.any_order else 'false' }}"
+              title="{{ 'Turn off to mark earlier episodes along with the one you click' if title.any_order else 'Mark only the episodes and seasons you click, not the ones before them' }}">{{ "✓ " if title.any_order }}Watch in any order</button>
+    </form>
+  </div>
   <form method="post">
     {% for season, episodes in seasons.items() %}
     {% set watched = episodes | selectattr("watched") | list | length %}
