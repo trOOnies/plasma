@@ -2,11 +2,18 @@
 
 import argparse
 import hashlib
+import json
+import mimetypes
 import multiprocessing
 import os
 import signal
+import socket
 import sqlite3
 import sys
+import threading
+import time
+import urllib.request
+import webbrowser
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from datetime import date
 from math import ceil
@@ -31,7 +38,6 @@ from plasma.importer import (
     IMAGES_FOLDER,
     INFO_DIR,
     ImportFileError,
-    InputsCreatedError,
     ensure_inputs,
 )
 from plasma.models import (
@@ -58,6 +64,18 @@ from plasma.models import (
 
 PACKAGE_DIR = Path(__file__).parent
 PAGE_SIZE = 50
+WAIT_FOR_SERVER_S = 60  # how long --open waits for the server before giving up
+
+# Windows takes these from its registry, where some are missing and other programs may have
+# changed the rest. Browsers refuse a stylesheet or an SVG that comes as plain text.
+for suffix, media_type in {
+    ".js": "text/javascript",
+    ".css": "text/css",
+    ".svg": "image/svg+xml",
+    ".webp": "image/webp",
+    ".avif": "image/avif",
+}.items():
+    mimetypes.add_type(media_type, suffix)
 
 templates = Jinja2Templates(directory=PACKAGE_DIR / "templates")
 templates.env.globals["statuses"] = list(Status)
@@ -1552,7 +1570,10 @@ def delete_duo_file(conn: Conn) -> Response:
 
 
 def stop_server() -> None:
-    """Ask uvicorn to shut down. Under --reload this process is a worker of the reloader."""
+    """Ask uvicorn to shut down. Under --reload this process is a worker of the reloader.
+
+    Without --reload, serve() sets app.state.stop to use instead of this signal.
+    """
     reloader = multiprocessing.parent_process()
     os.kill(reloader.pid if reloader else os.getpid(), signal.SIGINT)
 
@@ -1574,7 +1595,7 @@ def set_theme(request: Request, conn: Conn, theme: Annotated[str, Form()]) -> Re
 @router.post("/exit", response_class=HTMLResponse)
 def exit_app(request: Request) -> Response:
     # Changes are committed as they are made, so there is nothing left to save here.
-    task = BackgroundTask(stop_server)
+    task = BackgroundTask(getattr(request.app.state, "stop", None) or stop_server)
     # The server is gone by the time the page would fetch /static, so the logo goes inline.
     logo = Markup((PACKAGE_DIR / "static" / "plasma.svg").read_text(encoding="utf-8"))
     return templates.TemplateResponse(request, "goodbye.html", {"logo": logo}, background=task)
@@ -1606,29 +1627,127 @@ def create_app(db_path: Path | str | None = None, info_dir: Path = INFO_DIR) -> 
     return app
 
 
+def local_host(host: str) -> str:
+    """The host to reach plasma at from this computer: itself when bound to every address."""
+    host = host.strip("[]")
+    return "127.0.0.1" if host in ("", "0.0.0.0", "::") else host
+
+
+def browser_url(host: str, port: int) -> str:
+    """The address to open plasma at in a browser."""
+    host = local_host(host)
+    return f"http://{f'[{host}]' if ':' in host else host}:{port}"
+
+
+def answers(host: str, port: int) -> bool:
+    """Whether a program answers at this host and port."""
+    try:
+        with socket.create_connection((local_host(host), port), timeout=1):
+            return True
+    except OSError:
+        return False
+
+
+def port_owner(host: str, port: int) -> str | None:
+    """Who answers at this host and port: None if nobody (the port is free), "plasma" if
+    a plasma (its API is titled so), else "other"."""
+    if not answers(host, port):
+        return None
+    try:
+        with urllib.request.urlopen(f"{browser_url(host, port)}/openapi.json", timeout=5) as res:
+            title = json.load(res).get("info", {}).get("title")
+    except (OSError, ValueError, AttributeError):  # urllib's errors are OSErrors
+        return "other"
+    return "plasma" if title == "Plasma" else "other"
+
+
+def open_when_up(
+    url: str, is_up: Callable[[], bool], timeout: float = WAIT_FOR_SERVER_S
+) -> threading.Thread:
+    """Open ``url`` in the default browser once the server is up, from a thread: the
+    server runs meanwhile."""
+
+    def wait_and_open() -> None:
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            if is_up():
+                webbrowser.open(url)
+                return
+            time.sleep(0.2)
+
+    thread = threading.Thread(target=wait_and_open, name="open-browser", daemon=True)
+    thread.start()
+    return thread
+
+
+def serve(host: str, port: int) -> None:
+    """Run plasma until the exit button or Ctrl+C. The button asks the server itself to stop:
+    on Windows a signal would end the process on the spot, open requests included."""
+    app = create_app()
+    server = uvicorn.Server(uvicorn.Config(app, host=host, port=port))
+
+    def stop() -> None:
+        server.should_exit = True
+
+    app.state.stop = stop
+    try:
+        server.run()
+    except KeyboardInterrupt:  # Ctrl+C, after uvicorn has closed everything
+        return
+    if not server.started:
+        sys.exit(3)  # as uvicorn.run does, e.g. when the port is taken
+
+
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Run the Plasma web app.")
+    parser = argparse.ArgumentParser(prog="plasma", description="Run the Plasma web app.")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--reload", action="store_true", help="restart when the code changes")
+    parser.add_argument("--open", action="store_true", help="open plasma in the browser")
     args = parser.parse_args(argv)
+
+    url = browser_url(args.host, args.port)
+    owner = port_owner(args.host, args.port)
+    if owner == "plasma":
+        print(f"plasma is already running at {url}")
+        if args.open:
+            webbrowser.open(url)
+        return 0
+    if owner == "other":
+        print(
+            f"plasma did not start: another program is using port {args.port}.\n"
+            f"Start plasma on another one, e.g. with --port {args.port + 1}.",
+            file=sys.stderr,
+        )
+        return 1
 
     try:
         created = ensure_inputs()
-        if created:
-            raise InputsCreatedError(created)
-    except (InputsCreatedError, OSError) as error:
+    except OSError as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
+    if created:
+        names = ", ".join(str(path) for path in created)
+        print(f"Created what was missing, empty: {names}.")
+        print("You can list titles there and import them, or add them in the app.")
 
-    uvicorn.run(
-        "plasma.web:create_app",
-        factory=True,
-        host=args.host,
-        port=args.port,
-        reload=args.reload,
-        reload_dirs=[str(PACKAGE_DIR)] if args.reload else None,
-    )
+    if args.open:
+        open_when_up(url, lambda: answers(args.host, args.port))
+    print(f"plasma runs at {url} while this window is open.")
+    print("The door button, at the top right of the app, stops it.", flush=True)
+
+    if args.reload:
+        # The door button signals the reloader, see stop_server.
+        uvicorn.run(
+            "plasma.web:create_app",
+            factory=True,
+            host=args.host,
+            port=args.port,
+            reload=True,
+            reload_dirs=[str(PACKAGE_DIR)],
+        )
+    else:
+        serve(args.host, args.port)
     return 0
 
 

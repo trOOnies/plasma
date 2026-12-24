@@ -1,6 +1,7 @@
 import re
 import signal
 from datetime import date, timedelta
+from pathlib import Path
 from types import SimpleNamespace
 from xml.etree import ElementTree
 
@@ -345,6 +346,7 @@ def test_images_outside_the_folder_are_not_served(client, tmp_path):
     (tmp_path / "info" / "images" / "other" / "a.png").write_text("secret")
     (tmp_path / "info" / "game.yaml").write_text("secret")
     assert client.get("/images/movie/..%2F..%2Fgame.yaml").status_code == 404
+    assert client.get("/images/movie/..%5C..%5Cgame.yaml").status_code == 404  # Windows
     assert client.get("/images/other/a.png").status_code == 404
 
 
@@ -1074,38 +1076,38 @@ def test_missing_pages_give_a_404_page(client, method, url):
 
 
 @pytest.fixture
-def uvicorn_calls(monkeypatch, tmp_path) -> list:
+def served(monkeypatch, tmp_path) -> list:
+    """The ports plasma was served on, starting it in an empty folder with the port free."""
     monkeypatch.chdir(tmp_path)
-    calls = []
-    monkeypatch.setattr(web.uvicorn, "run", lambda *args, **kwargs: calls.append(args))
-    return calls
+    ports = []
+    monkeypatch.setattr(web, "port_owner", lambda host, port: None)
+    monkeypatch.setattr(web, "serve", lambda host, port: ports.append(port))
+    return ports
 
 
-def test_serve_creates_missing_inputs_and_stops_with_the_reason(uvicorn_calls, tmp_path, capsys):
-    assert web.main([]) == 1
-    assert uvicorn_calls == []
-    assert (tmp_path / "info" / "platform.yaml").read_text() == ""
-    err = capsys.readouterr().err
-    assert "created empty" in err and "platform.yaml" in err and "make import" in err
-
-
-def test_serve_starts_on_the_run_after_inputs_were_created(uvicorn_calls):
-    web.main([])
+def test_first_start_creates_missing_inputs_and_carries_on(served, tmp_path, capsys):
     assert web.main([]) == 0
-    assert len(uvicorn_calls) == 1
+    assert served == [8000]
+    assert (tmp_path / "info" / "platform.yaml").read_text(encoding="utf-8") == ""
+    out = capsys.readouterr().out
+    assert "Created what was missing" in out and "platform.yaml" in out
+    web.main([])
+    assert "Created" not in capsys.readouterr().out  # only the first time
 
 
-def test_serve_stops_when_only_the_file_is_missing(uvicorn_calls, tmp_path, capsys):
-    (tmp_path / "info").mkdir()
-    assert web.main([]) == 1
-    err = capsys.readouterr().err
-    assert uvicorn_calls == [] and "info/platform.yaml" in err
+def test_start_names_only_what_was_missing(served, tmp_path, capsys):
+    web.main([])
+    (tmp_path / "info" / "game.yaml").unlink()
+    capsys.readouterr()
+    assert web.main([]) == 0
+    out = capsys.readouterr().out
+    assert str(Path("info") / "game.yaml") in out and "movie.yaml" not in out
 
 
-def test_serve_reports_inputs_it_cannot_create(uvicorn_calls, tmp_path, capsys):
+def test_start_reports_inputs_it_cannot_create(served, tmp_path, capsys):
     (tmp_path / "info").write_text("")
     assert web.main([]) == 1
-    assert uvicorn_calls == [] and "error:" in capsys.readouterr().err
+    assert served == [] and "error:" in capsys.readouterr().err
 
 
 def add_movies(conn, count: int) -> None:

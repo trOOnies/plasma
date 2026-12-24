@@ -19,6 +19,9 @@ dev = [
     "ruff>=0.4",
 ]
 
+[project.scripts]
+plasma = "plasma.web:main"
+
 [tool.setuptools.dynamic]
 dependencies = { file = ["requirements.txt"] }
 

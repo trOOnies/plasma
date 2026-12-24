@@ -56,18 +56,6 @@ class ImportFileError(Exception):
         self.problems = problems
 
 
-class InputsCreatedError(Exception):
-    """Required inputs were missing and have been created empty."""
-
-    def __init__(self, created: list[Path]):
-        names = ", ".join(str(path) for path in created)
-        super().__init__(
-            f"Required input was missing, so it was created empty: {names}. "
-            "Add your movies and shows, run `make import`, then start the app again."
-        )
-        self.created = created
-
-
 @dataclass
 class ImportResult:
     added: int = 0
