@@ -1,9 +1,11 @@
 import base64
+from contextlib import closing
 from pathlib import Path
 
 import pytest
 
 from plasma import influencers
+from plasma.db import connect
 from plasma.influencers import NETWORKS_BY_KEY, check_social, check_url, check_video, link_warnings
 
 PNG = base64.b64decode(
@@ -405,13 +407,11 @@ def test_rename_and_delete_collage(client, conn):
 def test_influencers_survive_reconnecting(client, db_path):
     make_collage(client)
     client.post(f"{COLLAGE}/items", data={"kind": "note", "text": "kept"})
-    from plasma.db import connect
-
-    with connect(db_path) as again:
+    with closing(connect(db_path)) as again:
         assert influencers.collage_items(again, 1)[0]["text"] == "kept"
 
 
 def test_every_social_network_has_its_own_colors():
-    css = (Path(influencers.__file__).parent / "static" / "style.css").read_text()
+    css = (Path(influencers.__file__).parent / "static" / "style.css").read_text(encoding="utf-8")
     for network in influencers.NETWORKS:
         assert f".social-{network.key} " in css or f".social-{network.key}," in css

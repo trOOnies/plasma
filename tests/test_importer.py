@@ -377,7 +377,7 @@ def test_ensure_inputs_creates_a_missing_folder_and_files_empty(tmp_path):
         info / "game.yaml",
         info / "platform.yaml",
     ]
-    assert (info / "platform.yaml").read_text() == ""
+    assert (info / "platform.yaml").read_text(encoding="utf-8") == ""
 
 
 def test_ensure_inputs_only_creates_what_is_missing(tmp_path):
@@ -393,7 +393,7 @@ def test_ensure_inputs_leaves_existing_files_alone(tmp_path):
     full_layout(tmp_path)
     path = write(tmp_path, "movie:\n  - name: Film\n", "movie.yaml")
     assert importer.ensure_inputs(tmp_path) == []
-    assert path.read_text() == "movie:\n  - name: Film\n"
+    assert path.read_text(encoding="utf-8") == "movie:\n  - name: Film\n"
 
 
 def test_main_creates_missing_inputs_and_imports_nothing(tmp_path, db_path, monkeypatch, capsys):
