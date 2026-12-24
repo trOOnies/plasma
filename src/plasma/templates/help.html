@@ -122,7 +122,7 @@
       <li><span aria-hidden="true">🙈</span> is a shortened link, downloads a program, or is very long,</li>
       <li><span aria-hidden="true">♻️</span> is already in the same collage, or is a video that could be added as a Video instead.</li>
     </ul>
-    <p class="help-tip">💡 Everything here is added in the app, saved straight away, and kept in your database. <code>make import</code> never touches it.</p>
+    <p class="help-tip">💡 Everything here is added in the app, saved straight away, and kept in your database. Importing from <code>info/</code> never touches it.</p>
   </section>
 
   <section class="help-section" id="plans">
@@ -177,12 +177,12 @@
   <section class="help-section" id="platforms">
     <h2>📡 Where to watch</h2>
     <p>Add your streaming platforms and game consoles on the <a href="/platforms">Platforms</a> tab, then tick them when you edit a title. Shows and movies offer streaming platforms, and games offer consoles, which can have a release year. Each platform has a page listing everything you've got on it, where you can also give it a profile picture. 🎉</p>
-    <p>Got a long list? Put it under <code>streaming_service:</code> or <code>game_console:</code> in <code>info/platform.yaml</code> and run <code>make import</code>.</p>
+    <p>Got a long list? Put it under <code>streaming_service:</code> or <code>game_console:</code> in <code>info/platform.yaml</code> and <a href="#import">import it</a>.</p>
   </section>
 
   <section class="help-section" id="import">
     <h2>📥 Adding lots of titles at once</h2>
-    <p>List your titles in <code>info/movie.yaml</code>, <code>info/show.yaml</code> and <code>info/game.yaml</code>, then run <code>make import</code>.</p>
+    <p>List your titles in <code>info/movie.yaml</code>, <code>info/show.yaml</code> and <code>info/game.yaml</code>, then run <code>make import</code>, or on Windows, double-click <strong>Import into plasma.bat</strong>.</p>
     <details class="help-details">
       <summary>📄 Show me an example</summary>
       <pre><code># platform.yaml
@@ -239,7 +239,7 @@ game:
     <ol class="help-steps">
       <li>Drop a JPG, PNG, WebP, GIF or AVIF into the matching folder: <code>info/images/movie/</code>, <code>show/</code>, <code>game/</code> or <code>platform/</code>.</li>
       <li>Add its file name to the title or platform, such as <code>image: arrival.jpg</code>.</li>
-      <li>Run <code>make import</code>. Ta-da! ✨</li>
+      <li>Import again, as above. Ta-da! ✨</li>
     </ol>
   </section>
 
@@ -256,7 +256,7 @@ game:
   <section class="help-section" id="leaving">
     <h2>🚪 Leaving plasma</h2>
     <p>The door button at the top right asks you to confirm, then stops plasma and closes the page. Your changes save as you go, and anything typed into an open form is saved first.</p>
-    <p class="help-tip">🖐️ Browsers only let pages close themselves sometimes. If the tab stays open, plasma has still stopped, so just close it yourself. Run <code>make serve</code> to come back!</p>
+    <p class="help-tip">🖐️ Browsers only let pages close themselves sometimes. If the tab stays open, plasma has still stopped, so just close it yourself. To come back, start plasma the way you did before (on Windows, with <strong>Start plasma.bat</strong>)!</p>
   </section>
 
   <section class="help-section help-about">

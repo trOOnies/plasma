@@ -25,20 +25,45 @@ The app's Help tab explains how to use it.
 
 ## Setup
 
-Requires Python 3.10+.
+plasma runs on your own computer, from a copy of this repository. You need Git and Python 3.10 or newer.
+
+### Windows
+
+No WSL, Docker or `make` needed.
+
+1. **Install Git and Python**, once (skip this if you have them). Open **PowerShell** and run:
+
+   ```powershell
+   winget install Git.Git Python.Python.3.13
+   ```
+
+2. **Get plasma.** Close PowerShell and open it again. It starts in your user folder, a good place for plasma (avoid *Documents* if OneDrive syncs it). Run:
+
+   ```powershell
+   git clone https://github.com/trOOnies/plasma.git
+   ```
+
+3. **Start it.** In the new `plasma` folder, double-click **`Start plasma.bat`**. The first time it installs plasma (a minute or so). Then plasma opens in your browser, with an empty library.
+
+Leave the black window open while you use plasma: the door button in the top right corner of the app stops plasma and closes the window.
+
+- **Next time**, just double-click `Start plasma.bat`. For a shortcut on the desktop, right-click it and pick *Send to* > *Desktop (create shortcut)*.
+- **To add many titles at once**, list them in the [files in `info/`](#files-in-info), then double-click **`Import into plasma.bat`**.
+- **To update**, close plasma and double-click **`Update plasma.bat`**.
+- **If another program uses its port**, `Start plasma.bat` says so: start it from PowerShell, in the `plasma` folder, with `& '.\Start plasma.bat' --port 8001`.
+- **To look around with demo data**, run `.venv\Scripts\python -m plasma.seed` in the `plasma` folder, after the first start. It adds the demo titles to your library, so do it before adding your own. To go back to an empty library, close plasma and delete `local\plasma.db`.
+- **Your data** is in the `local` and `info` folders inside `plasma`. Updates don't touch them, but **deleting the `plasma` folder deletes your data**: copy both somewhere safe now and then, with plasma closed.
+
+### Linux (and WSL)
 
 ```sh
 python3 -m venv .venv
 source .venv/bin/activate
 make install
-```
-
-## Usage
-
-```sh
-make import   # Load your files from info/
 make serve    # Run the app on http://127.0.0.1:8000
 ```
+
+Or without `make`: `plasma` (options: `--open` to open it in the browser, `--reload`, `--host`, `--port`).
 
 | Command | What it does |
 | --- | --- |
@@ -52,6 +77,16 @@ make serve    # Run the app on http://127.0.0.1:8000
 To stop the server, click the door button in the top right corner of the app, or press Ctrl+C.
 
 The app has no login, so keep it bound to `127.0.0.1` (the default).
+
+### On Windows and WSL at once
+
+A copy on Windows and one in WSL each have **their own data**. To move it from one to the other, close both, then copy `local/plasma.db` and the whole `info/` folder, which holds the images, replacing the ones there. Don't make both use the same database file: SQLite can't share it safely between Windows and WSL.
+
+Windows also sees what runs in WSL: if the WSL copy is already running on the same port, `Start plasma.bat` opens that one. Use another port to run both at once.
+
+### Tests
+
+GitHub Actions runs the tests and ruff on Linux and Windows, with Python 3.10 and 3.13 (`.github/workflows/tests.yml`). The `.bat` files are checked out with Windows line endings, which `cmd` needs, whatever the system (`.gitattributes`).
 
 ## Your data
 
@@ -114,7 +149,7 @@ A link in a collage must be an `http://` or `https://` address with a real site 
 
 ### Files in `info/`
 
-The app needs this layout:
+The app needs this layout, and creates whatever is missing, empty, when it starts:
 
 ```
 info/
@@ -129,7 +164,7 @@ info/
     platform/
 ```
 
-If any of these is missing, `make serve` and `make import` create it empty. `make serve` then stops with an error explaining why, so add your titles, run `make import` and start it again. An empty YAML file is valid, so the next `make serve` starts normally.
+Leave them empty if you'd rather add everything in the app. To load what you list in them, run `make import`, or on Windows, double-click `Import into plasma.bat`. The app can stay open meanwhile: reload its page afterwards.
 
 Every `.yaml` or `.yml` file in `info/` is imported, and each one can hold any of the `streaming_service`, `game_console`, `movie`, `show` and `game` lists:
 
@@ -220,4 +255,4 @@ A repeat import does these things and nothing else:
 - Turns on `multiplayer`, with its `multiplayer_status`, for a game where neither the app nor an earlier import has set it. If that entry also says `singleplayer: false`, singleplayer goes off too, unless the game already has a status for it.
 - Sets the `image`, replacing any previous one. Images can only be set from `info/`.
 
-To rebuild everything from `info/`, delete `local/plasma.db` and run `make import`. This discards all progress recorded in the web UI, and brings back everything you removed there.
+To rebuild everything from `info/`, delete `local/plasma.db` and import again. This discards all progress recorded in the web UI, and brings back everything you removed there.
