@@ -76,7 +76,7 @@ Or without `make`: `plasma` (options: `--open` to open it in the browser, `--rel
 
 To stop the server, click the door button in the top right corner of the app, or press Ctrl+C.
 
-The app has no login, so keep it bound to `127.0.0.1` (the default).
+The app has no login, so keep it bound to `127.0.0.1` (the default). It only answers to this computer's own names (`localhost`, `127.0.0.1`, `::1`) and its `--host`, and refuses requests that other web sites start. To open it from another device, with `--host 0.0.0.0`, list the names or addresses you'll use in `PLASMA_ALLOWED_HOSTS` (comma-separated, or `*` for any): anyone who can reach it can then read and change your library.
 
 ### On Windows and WSL at once
 

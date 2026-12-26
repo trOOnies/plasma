@@ -1556,7 +1556,7 @@ def test_theme_follows_the_system_until_one_is_picked(client):
 
 def test_theme_toggle_saves_the_choice_on_every_page(client):
     response = client.post(
-        "/theme", data={"theme": "light"}, headers={"referer": "http://testserver/help?x=1"},
+        "/theme", data={"theme": "light"}, headers={"referer": "http://127.0.0.1/help?x=1"},
         follow_redirects=False,
     )
     assert response.status_code == 303 and response.headers["location"] == "/help?x=1"

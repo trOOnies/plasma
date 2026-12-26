@@ -2,6 +2,7 @@
 
 import argparse
 import hashlib
+import http.client
 import json
 import mimetypes
 import multiprocessing
@@ -61,6 +62,7 @@ from plasma.models import (
     TitleInput,
     describe_errors,
 )
+from plasma.security import ALLOWED_HOSTS_ENV, HOST_ENV, WILDCARD_BINDS, keep_other_sites_out
 
 PACKAGE_DIR = Path(__file__).parent
 PAGE_SIZE = 50
@@ -1624,6 +1626,7 @@ def create_app(db_path: Path | str | None = None, info_dir: Path = INFO_DIR) -> 
     def not_found(request: Request, _: Exception) -> Response:
         return templates.TemplateResponse(request, "not_found.html", status_code=404)
 
+    keep_other_sites_out(app)
     return app
 
 
@@ -1656,7 +1659,7 @@ def port_owner(host: str, port: int) -> str | None:
     try:
         with urllib.request.urlopen(f"{browser_url(host, port)}/openapi.json", timeout=5) as res:
             title = json.load(res).get("info", {}).get("title")
-    except (OSError, ValueError, AttributeError):  # urllib's errors are OSErrors
+    except (OSError, ValueError, AttributeError, http.client.HTTPException):
         return "other"
     return "plasma" if title == "Plasma" else "other"
 
@@ -1731,6 +1734,13 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Created what was missing, empty: {names}.")
         print("You can list titles there and import them, or add them in the app.")
 
+    os.environ[HOST_ENV] = args.host  # a name the app answers to
+    if args.host in WILDCARD_BINDS and not os.environ.get(ALLOWED_HOSTS_ENV):
+        print(
+            "Note: other devices can reach this address, but plasma only answers to this\n"
+            "computer's own names. To open it from them, list the names or addresses you'll use\n"
+            f"in {ALLOWED_HOSTS_ENV}, separated by commas."
+        )
     if args.open:
         open_when_up(url, lambda: answers(args.host, args.port))
     print(f"plasma runs at {url} while this window is open.")
