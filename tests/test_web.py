@@ -1580,8 +1580,8 @@ def test_theme_toggle_can_go_back_to_the_system_setting(client):
 def test_theme_toggle_rejects_unknown_themes_and_other_sites(client):
     assert client.post("/theme", data={"theme": "pink"}).status_code == 422
     response = client.post(
-        "/theme", data={"theme": "dark"}, headers={"referer": "https://example.com//evil"},
-        follow_redirects=False,
+        "/theme", data={"theme": "dark"}, follow_redirects=False,
+        headers={"referer": "https://example.com//evil", "sec-fetch-site": "same-origin"},
     )
     assert response.headers["location"] == "/"
 
