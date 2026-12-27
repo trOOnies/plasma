@@ -15,7 +15,8 @@ import threading
 import time
 import urllib.request
 import webbrowser
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import AsyncIterator, Callable, Iterator, Mapping, Sequence
+from contextlib import asynccontextmanager
 from datetime import date
 from math import ceil
 from pathlib import Path
@@ -33,7 +34,8 @@ from starlette.background import BackgroundTask
 from starlette.datastructures import UploadFile as StarletteUploadFile
 
 from plasma import duo, influencers, library, watch_data
-from plasma.db import connect
+from plasma.daily_backup import back_up_on_closing
+from plasma.db import connect, default_path
 from plasma.importer import (
     IMAGE_FOLDERS,
     IMAGES_FOLDER,
@@ -1612,7 +1614,12 @@ def exit_app(request: Request) -> Response:
 
 
 def create_app(db_path: Path | str | None = None, info_dir: Path = INFO_DIR) -> FastAPI:
-    app = FastAPI(title="Plasma")
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        yield
+        back_up_on_closing(Path(db_path) if db_path else default_path())
+
+    app = FastAPI(title="Plasma", lifespan=lifespan)
     app.state.db_path = db_path
     app.state.images_dir = info_dir / IMAGES_FOLDER
     app.mount("/static", StaticFiles(directory=PACKAGE_DIR / "static"), name="static")
