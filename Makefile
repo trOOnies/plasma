@@ -12,7 +12,7 @@ install: ## Install dependencies
 	python -m pip install -e ".[dev]"
 build: ## Build the library version
 	python -m build
-serve: ## Run the web app on http://127.0.0.1:8000
+serve: ## Run the web app on http://127.0.0.1:8003
 	python -m plasma.web --reload
 seed: ## Fill the local library with demo data
 	python -m plasma.seed

@@ -172,7 +172,7 @@ def test_another_program_on_the_port(new_folder, monkeypatch, capsys):
     monkeypatch.setattr(web, "port_owner", lambda host, port: "other")
     monkeypatch.setattr(web, "serve", lambda host, port: pytest.fail("started"))
     assert web.main([]) == 1
-    assert "--port 8001" in capsys.readouterr().err
+    assert "--port 8103" in capsys.readouterr().err
 
 
 def test_open_waits_for_the_server(new_folder, monkeypatch):
@@ -183,7 +183,7 @@ def test_open_waits_for_the_server(new_folder, monkeypatch):
     assert order == [("open", "http://127.0.0.1:8002"), ("serve", 8002)]
     order.clear()
     web.main([])
-    assert order == [("serve", 8000)]
+    assert order == [("serve", 8003)]
 
 
 def test_opens_the_browser_once_up(monkeypatch):

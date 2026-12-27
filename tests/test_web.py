@@ -1087,7 +1087,7 @@ def served(monkeypatch, tmp_path) -> list:
 
 def test_first_start_creates_missing_inputs_and_carries_on(served, tmp_path, capsys):
     assert web.main([]) == 0
-    assert served == [8000]
+    assert served == [8003]
     assert (tmp_path / "info" / "platform.yaml").read_text(encoding="utf-8") == ""
     out = capsys.readouterr().out
     assert "Created what was missing" in out and "platform.yaml" in out

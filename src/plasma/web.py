@@ -1704,7 +1704,7 @@ def serve(host: str, port: int) -> None:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="plasma", description="Run the Plasma web app.")
     parser.add_argument("--host", default="127.0.0.1")
-    parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument("--port", type=int, default=8003)
     parser.add_argument("--reload", action="store_true", help="restart when the code changes")
     parser.add_argument("--open", action="store_true", help="open plasma in the browser")
     args = parser.parse_args(argv)
@@ -1719,7 +1719,7 @@ def main(argv: list[str] | None = None) -> int:
     if owner == "other":
         print(
             f"plasma did not start: another program is using port {args.port}.\n"
-            f"Start plasma on another one, e.g. with --port {args.port + 1}.",
+            f"Start plasma on another one, e.g. with --port {args.port + 100}.",
             file=sys.stderr,
         )
         return 1
