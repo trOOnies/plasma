@@ -94,7 +94,7 @@ Both of these folders are gitignored:
 
 - `info/` holds your input files.
 - `local/plasma.db` is the database. Set `PLASMA_DB` to keep it somewhere else.
-- `local/backups/` has a copy of the database for each of the last 14 days you used plasma (`plasma-YYYY-MM-DD.db`), written when it closes. Leave with the door button or Ctrl+C: closing the window instead may skip that day's copy. The copies don't have the images of `info/`, and they are on the same disk, so keep a copy of both folders somewhere else too. To go back to one, close plasma and put it in place of `plasma.db`.
+- `local/backups/` has a copy of the database for each of the last 14 days you used plasma (`plasma-YYYY-MM-DD.db`), written when it first starts that day and again when it closes. Leave with the door button or Ctrl+C: closing the window instead may leave that day's copy without what you did since the start. The copies don't have the images of `info/`, and they are on the same disk, so keep a copy of both folders somewhere else too. To go back to one, close plasma and put it in place of `plasma.db`.
 
 ### Watch data files
 

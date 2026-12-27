@@ -34,7 +34,7 @@ from starlette.background import BackgroundTask
 from starlette.datastructures import UploadFile as StarletteUploadFile
 
 from plasma import duo, influencers, library, watch_data
-from plasma.daily_backup import back_up_on_closing
+from plasma.daily_backup import back_up_on_closing, back_up_on_starting
 from plasma.db import connect, default_path
 from plasma.importer import (
     IMAGE_FOLDERS,
@@ -1616,8 +1616,10 @@ def exit_app(request: Request) -> Response:
 def create_app(db_path: Path | str | None = None, info_dir: Path = INFO_DIR) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        database = Path(db_path) if db_path else default_path()
+        back_up_on_starting(database)  # before the first request upgrades it, if needed
         yield
-        back_up_on_closing(Path(db_path) if db_path else default_path())
+        back_up_on_closing(database)
 
     app = FastAPI(title="Plasma", lifespan=lifespan)
     app.state.db_path = db_path
