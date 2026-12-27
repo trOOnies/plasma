@@ -212,9 +212,7 @@ def _note_cleared(
 def _emptied(row: sqlite3.Row, values: dict[str, object]) -> list[str]:
     """The columns that have a value now and are about to lose it."""
     return [
-        column
-        for column, value in values.items()
-        if value in BLANK and row[column] not in BLANK
+        column for column, value in values.items() if value in BLANK and row[column] not in BLANK
     ]
 
 
@@ -369,9 +367,7 @@ def _fill_blanks(
     return bool(changes)
 
 
-def fill_blanks(
-    conn: sqlite3.Connection, title_id: int, **values: bool | int | str | None
-) -> bool:
+def fill_blanks(conn: sqlite3.Connection, title_id: int, **values: bool | int | str | None) -> bool:
     """Set the given columns only where the title has no value. Returns True if any changed."""
     cleared = _cleared_fields(conn, title_id)
     return _fill_blanks(conn, "titles", get_title(conn, title_id), values, cleared)
@@ -429,9 +425,7 @@ def saga_neighbors(
     """The saga's titles released just before and just after this one."""
     if not title["saga"]:
         return None, None
-    titles = list_titles(
-        conn, Kind(title["kind"]), saga=title["saga"], order=SAGA_ORDER
-    )
+    titles = list_titles(conn, Kind(title["kind"]), saga=title["saga"], order=SAGA_ORDER)
     index = [row["id"] for row in titles].index(title["id"])
     earlier = titles[index - 1] if index > 0 else None
     later = titles[index + 1] if index + 1 < len(titles) else None
@@ -606,8 +600,7 @@ def fill_episode_blanks(
 
 def next_episode(conn: sqlite3.Connection, title_id: int) -> sqlite3.Row | None:
     return conn.execute(
-        "SELECT * FROM episodes WHERE title_id = ? AND watched = 0"
-        " ORDER BY season, number LIMIT 1",
+        "SELECT * FROM episodes WHERE title_id = ? AND watched = 0 ORDER BY season, number LIMIT 1",
         (title_id,),
     ).fetchone()
 
@@ -834,9 +827,9 @@ def fill_platform(conn: sqlite3.Connection, data: PlatformInput) -> bool:
         " VALUES (?, ?, ?, ?, ?)",
         (data.name, data.url, data.kind.value, data.release_year, data.image),
     ).rowcount
-    platform_id = conn.execute(
-        "SELECT id FROM platforms WHERE name = ?", (data.name,)
-    ).fetchone()["id"]
+    platform_id = conn.execute("SELECT id FROM platforms WHERE name = ?", (data.name,)).fetchone()[
+        "id"
+    ]
     rows = conn.execute(
         "SELECT field FROM cleared_platform_fields WHERE platform_id = ?", (platform_id,)
     )
@@ -902,9 +895,7 @@ def title_platforms(conn: sqlite3.Connection, title_id: int) -> list[sqlite3.Row
     ).fetchall()
 
 
-def set_title_platforms(
-    conn: sqlite3.Connection, title_id: int, platform_ids: list[int]
-) -> None:
+def set_title_platforms(conn: sqlite3.Connection, title_id: int, platform_ids: list[int]) -> None:
     if title_platforms(conn, title_id) and not platform_ids:
         _note_cleared(conn, title_id, ["platforms"])
     conn.execute("DELETE FROM title_platforms WHERE title_id = ?", (title_id,))
@@ -996,9 +987,7 @@ def add_to_plan(conn: sqlite3.Connection, plan_id: int, title_id: int) -> None:
 
 
 def remove_from_plan(conn: sqlite3.Connection, plan_id: int, title_id: int) -> None:
-    conn.execute(
-        "DELETE FROM plan_items WHERE plan_id = ? AND title_id = ?", (plan_id, title_id)
-    )
+    conn.execute("DELETE FROM plan_items WHERE plan_id = ? AND title_id = ?", (plan_id, title_id))
 
 
 def plans_for_title(conn: sqlite3.Connection, title_id: int) -> list[sqlite3.Row]:

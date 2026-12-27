@@ -19,8 +19,21 @@ MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 ITEM_KINDS = ("note", "link", "video", "image")
 
 URL_SHORTENERS = {
-    "bit.ly", "buff.ly", "cutt.ly", "goo.gl", "is.gd", "lnkd.in", "ow.ly", "rb.gy",
-    "rebrand.ly", "shorturl.at", "t.co", "t.ly", "tiny.cc", "tinyurl.com", "linktr.ee",
+    "bit.ly",
+    "buff.ly",
+    "cutt.ly",
+    "goo.gl",
+    "is.gd",
+    "lnkd.in",
+    "ow.ly",
+    "rb.gy",
+    "rebrand.ly",
+    "shorturl.at",
+    "t.co",
+    "t.ly",
+    "tiny.cc",
+    "tinyurl.com",
+    "linktr.ee",
 }
 DOWNLOAD_SUFFIXES = (".apk", ".bat", ".cmd", ".dmg", ".exe", ".jar", ".msi", ".pkg", ".scr")
 YOUTUBE_HOSTS = {"youtube.com", "m.youtube.com", "music.youtube.com", "youtube-nocookie.com"}
@@ -49,23 +62,32 @@ class Network:
 # The main social networks in the West, in the order they're shown.
 NETWORKS = (
     Network("youtube", "YouTube", ("youtube.com",), "https://www.youtube.com/@{}", "@mkbhd"),
-    Network("instagram", "Instagram", ("instagram.com",), "https://www.instagram.com/{}",
-            "@natgeo"),
+    Network(
+        "instagram", "Instagram", ("instagram.com",), "https://www.instagram.com/{}", "@natgeo"
+    ),
     Network("tiktok", "TikTok", ("tiktok.com",), "https://www.tiktok.com/@{}", "@khaby.lame"),
     Network("x", "X (Twitter)", ("x.com", "twitter.com"), "https://x.com/{}", "@nasa"),
-    Network("facebook", "Facebook", ("facebook.com", "fb.com"), "https://www.facebook.com/{}",
-            "natgeo"),
+    Network(
+        "facebook", "Facebook", ("facebook.com", "fb.com"), "https://www.facebook.com/{}", "natgeo"
+    ),
     Network("twitch", "Twitch", ("twitch.tv",), "https://www.twitch.tv/{}", "pokimane"),
-    Network("threads", "Threads", ("threads.net", "threads.com"),
-            "https://www.threads.com/@{}", "@zuck"),
-    Network("bluesky", "Bluesky", ("bsky.app",), "https://bsky.app/profile/{}",
-            "name.bsky.social"),
-    Network("linkedin", "LinkedIn", ("linkedin.com",), "https://www.linkedin.com/in/{}",
-            "williamhgates"),
-    Network("snapchat", "Snapchat", ("snapchat.com",), "https://www.snapchat.com/add/{}",
-            "kyliejenner"),
-    Network("pinterest", "Pinterest", ("pinterest.com",), "https://www.pinterest.com/{}",
-            "marthastewart"),
+    Network(
+        "threads", "Threads", ("threads.net", "threads.com"), "https://www.threads.com/@{}", "@zuck"
+    ),
+    Network("bluesky", "Bluesky", ("bsky.app",), "https://bsky.app/profile/{}", "name.bsky.social"),
+    Network(
+        "linkedin", "LinkedIn", ("linkedin.com",), "https://www.linkedin.com/in/{}", "williamhgates"
+    ),
+    Network(
+        "snapchat", "Snapchat", ("snapchat.com",), "https://www.snapchat.com/add/{}", "kyliejenner"
+    ),
+    Network(
+        "pinterest",
+        "Pinterest",
+        ("pinterest.com",),
+        "https://www.pinterest.com/{}",
+        "marthastewart",
+    ),
     Network("reddit", "Reddit", ("reddit.com",), "https://www.reddit.com/user/{}", "u/spez"),
     Network("patreon", "Patreon", ("patreon.com",), "https://www.patreon.com/{}", "kurzgesagt"),
 )
@@ -160,8 +182,9 @@ def link_warnings(url: str, others: list[str] = ()) -> list[str]:
     if _is_ip(host):
         warnings.append("It goes to a bare IP address instead of a site name.")
     if "xn--" in host or not host.isascii():
-        warnings.append("Its site name has letters from other alphabets, which can imitate "
-                        "a well-known site.")
+        warnings.append(
+            "Its site name has letters from other alphabets, which can imitate a well-known site."
+        )
     if parts.port and parts.port not in (80, 443):
         warnings.append(f"It uses an unusual port ({parts.port}).")
     if bare in URL_SHORTENERS:
@@ -220,8 +243,10 @@ def check_video(value: str) -> tuple[str, str, str]:
     parts = urlsplit(url)
     host = _bare_host(parts.hostname or "")
     if host in TIKTOK_SHORT_HOSTS or (host == "tiktok.com" and parts.path.startswith("/t/")):
-        raise ValueError("short TikTok links can't play here. Open it, then copy the full "
-                         "address from your browser, the one with /video/ in it")
+        raise ValueError(
+            "short TikTok links can't play here. Open it, then copy the full "
+            "address from your browser, the one with /video/ in it"
+        )
     if host in YOUTUBE_HOSTS or host == "youtu.be" or host == "tiktok.com":
         raise ValueError("that's not a single video. Use the address of the video itself")
     raise ValueError("only YouTube and TikTok videos can be added")
@@ -251,14 +276,17 @@ def check_social(network: Network, value: str) -> str:
     # network's own site name makes it an address.
     if "/" not in handle and not _on(_bare_host(handle), network.hosts):
         if not HANDLE.fullmatch(handle):
-            raise ValueError("use a profile address or a handle such as "
-                             f"{network.example}, without spaces")
+            raise ValueError(
+                f"use a profile address or a handle such as {network.example}, without spaces"
+            )
         return network.profile_url.format(handle)
     url = check_url(text)
     parts = urlsplit(url)
     if not _on(_bare_host(parts.hostname or ""), network.hosts):
-        raise ValueError(f"that's not an address on {network.label}. Use one on "
-                         f"{' or '.join(network.hosts)}, or just the handle")
+        raise ValueError(
+            f"that's not an address on {network.label}. Use one on "
+            f"{' or '.join(network.hosts)}, or just the handle"
+        )
     if not parts.path.strip("/"):
         raise ValueError(f"that's {network.label}'s home page, not a profile")
     return url

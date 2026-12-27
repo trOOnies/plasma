@@ -821,9 +821,7 @@ def test_status_filter_matches_either_game_mode(conn):
 
 
 def test_genres_and_age_restriction_filter_the_library(conn):
-    title_id = library.create_title(
-        conn, movie(genres=["drama", "Sci-Fi"], age_restriction="13+")
-    )
+    title_id = library.create_title(conn, movie(genres=["drama", "Sci-Fi"], age_restriction="13+"))
     library.create_title(conn, movie("Other", genres=["Comedy"]))
     assert library.title_genres(conn, title_id) == ["Drama", "Sci-Fi"]
     assert [t["id"] for t in library.list_titles(conn, genre="Drama")] == [title_id]
@@ -923,7 +921,5 @@ def test_sagas_are_listed_once_ignoring_case(conn):
 def test_planned_count_includes_multiplayer(conn):
     library.create_title(conn, movie("A", status=Status.PLANNED))
     library.create_title(conn, movie("B"))
-    library.create_title(
-        conn, game(multiplayer=True, multiplayer_status=MultiplayerStatus.PLANNED)
-    )
+    library.create_title(conn, game(multiplayer=True, multiplayer_status=MultiplayerStatus.PLANNED))
     assert library.planned_count(conn) == 2
