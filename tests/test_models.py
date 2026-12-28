@@ -249,9 +249,7 @@ def test_game_modes_only_apply_to_games(fields):
 
 
 def test_import_says_playing_for_multiplayer_too():
-    entry = ImportEntry(
-        kind="game", name="Game", multiplayer=True, multiplayer_status="playing"
-    )
+    entry = ImportEntry(kind="game", name="Game", multiplayer=True, multiplayer_status="playing")
     assert entry.multiplayer_status.value == "watching"
 
 

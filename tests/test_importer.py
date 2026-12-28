@@ -440,7 +440,10 @@ def test_platforms_list_fills_blank_urls_and_keeps_the_rest(conn, tmp_path):
     )
     assert importer.import_paths(conn, [write(tmp_path, second)]).platforms_added == 0
     platforms = {row["name"]: row["url"] for row in library.list_platforms(conn)}
-    assert platforms == {"Netflix": "https://old.example", "Steam": "https://store.steampowered.com"}
+    assert platforms == {
+        "Netflix": "https://old.example",
+        "Steam": "https://store.steampowered.com",
+    }
 
 
 def test_platforms_list_and_titles_share_platforms(conn, tmp_path):

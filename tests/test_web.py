@@ -171,9 +171,10 @@ def test_each_season_has_an_edit_icon(client, conn):
     title_id = add(conn, show(seasons=(2, 2)))
     page = client.get(f"/titles/{title_id}").text
     assert 'aria-label="Edit season 1"' in page and 'aria-label="Edit season 2"' in page
-    assert 'name="episodes" type="number" min="1" max="999" value="2"' in client.get(
-        f"/titles/{title_id}/seasons/1/edit"
-    ).text
+    assert (
+        'name="episodes" type="number" min="1" max="999" value="2"'
+        in client.get(f"/titles/{title_id}/seasons/1/edit").text
+    )
 
 
 def test_edit_season_changes_its_size_and_details(client, conn):
@@ -390,9 +391,7 @@ def test_show_form_has_no_duration_field(client):
     assert 'name="duration"' in client.get("/titles/new?kind=movie").text
 
 
-@pytest.mark.parametrize(
-    "minutes, text", [(45, "45m"), (60, "1h"), (169, "2h 49m")]
-)
+@pytest.mark.parametrize("minutes, text", [(45, "45m"), (60, "1h"), (169, "2h 49m")])
 def test_format_duration(minutes, text):
     assert web.format_duration(minutes) == text
 
@@ -1505,9 +1504,7 @@ def test_planned_plan_collects_every_planned_title(client, conn):
     add(conn, TitleInput(kind=Kind.GAME, name="Hades", status=Status.PLANNED))
     add(
         conn,
-        TitleInput(
-            kind=Kind.GAME, name="Online", multiplayer=True, multiplayer_status="planned"
-        ),
+        TitleInput(kind=Kind.GAME, name="Online", multiplayer=True, multiplayer_status="planned"),
     )
     done = add(conn, movie("Done", status=Status.COMPLETED))
     page = client.get("/plans/planned").text
@@ -1557,14 +1554,16 @@ def test_streaming_platform_drops_a_release_year(client, conn):
 
 def test_theme_follows_the_system_until_one_is_picked(client):
     page = client.get("/").text
-    assert "<html lang=\"en\">" in page
+    assert '<html lang="en">' in page
     assert 'action="/theme"' in page and 'class="moon"' in page and 'class="sun"' in page
     assert page.index('action="/theme"') < page.index(">New</button>")
 
 
 def test_theme_toggle_saves_the_choice_on_every_page(client):
     response = client.post(
-        "/theme", data={"theme": "light"}, headers={"referer": "http://127.0.0.1/help?x=1"},
+        "/theme",
+        data={"theme": "light"},
+        headers={"referer": "http://127.0.0.1/help?x=1"},
         follow_redirects=False,
     )
     assert response.status_code == 303 and response.headers["location"] == "/help?x=1"
@@ -1588,7 +1587,9 @@ def test_theme_toggle_can_go_back_to_the_system_setting(client):
 def test_theme_toggle_rejects_unknown_themes_and_other_sites(client):
     assert client.post("/theme", data={"theme": "pink"}).status_code == 422
     response = client.post(
-        "/theme", data={"theme": "dark"}, headers={"referer": "https://example.com//evil"},
+        "/theme",
+        data={"theme": "dark"},
+        headers={"referer": "https://example.com//evil"},
         follow_redirects=False,
     )
     assert response.headers["location"] == "/"

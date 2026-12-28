@@ -95,8 +95,11 @@ def test_duplicate_link_ignores_www_and_trailing_slash():
         ("youtube.com/shorts/dQw4w9WgXcQ", "youtube", "dQw4w9WgXcQ"),
         ("https://m.youtube.com/live/dQw4w9WgXcQ", "youtube", "dQw4w9WgXcQ"),
         ("https://www.youtube.com/embed/dQw4w9WgXcQ", "youtube", "dQw4w9WgXcQ"),
-        ("https://www.tiktok.com/@scout/video/6718335390845095173", "tiktok",
-         "6718335390845095173"),
+        (
+            "https://www.tiktok.com/@scout/video/6718335390845095173",
+            "tiktok",
+            "6718335390845095173",
+        ),
         ("https://www.tiktok.com/embed/v2/6718335390845095173", "tiktok", "6718335390845095173"),
         ("https://m.tiktok.com/v/6718335390845095173.html", "tiktok", "6718335390845095173"),
     ],
@@ -298,7 +301,8 @@ def test_add_every_kind_of_item(client):
     for item in items:
         assert client.post(f"{COLLAGE}/items", data=item).status_code == 303
     response = client.post(
-        f"{COLLAGE}/items", data={"kind": "image", "text": "Studio"},
+        f"{COLLAGE}/items",
+        data={"kind": "image", "text": "Studio"},
         files={"image": ("a.png", PNG)},
     )
     assert response.headers["location"] == f"{COLLAGE}#item-5"

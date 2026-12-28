@@ -509,10 +509,7 @@ FORM_COLUMNS = (
 @router.get("/titles/{title_id}/edit", response_class=HTMLResponse)
 def edit_title(request: Request, conn: Conn, title_id: int) -> Response:
     title = require_title(conn, title_id)
-    form = {
-        key: "" if title[key] is None else str(title[key])
-        for key in FORM_COLUMNS
-    }
+    form = {key: "" if title[key] is None else str(title[key]) for key in FORM_COLUMNS}
     form["singleplayer"] = "true" if title["singleplayer"] else ""
     form["multiplayer"] = "true" if title["multiplayer"] else ""
     form["genres"] = library.title_genres(conn, title_id)
@@ -661,9 +658,7 @@ def set_episode_rating(
 
 
 @router.get("/titles/{title_id}/episodes/{season}/{number}", response_class=HTMLResponse)
-def episode_page(
-    request: Request, conn: Conn, title_id: int, season: int, number: int
-) -> Response:
+def episode_page(request: Request, conn: Conn, title_id: int, season: int, number: int) -> Response:
     title = require_title(conn, title_id)
     earlier, later = library.adjacent_episodes(conn, title_id, season, number)
     context = {
@@ -690,9 +685,7 @@ def render_episode_form(
 
 
 @router.get("/titles/{title_id}/episodes/{season}/{number}/edit", response_class=HTMLResponse)
-def edit_episode(
-    request: Request, conn: Conn, title_id: int, season: int, number: int
-) -> Response:
+def edit_episode(request: Request, conn: Conn, title_id: int, season: int, number: int) -> Response:
     title = require_title(conn, title_id)
     episode = require_episode(conn, title_id, season, number)
     form = {
@@ -751,9 +744,7 @@ def render_season_form(
         "rows": rows,
         "errors": errors or [],
     }
-    return templates.TemplateResponse(
-        request, "season_edit.html", context, status_code=status_code
-    )
+    return templates.TemplateResponse(request, "season_edit.html", context, status_code=status_code)
 
 
 def render_new_season(
@@ -833,9 +824,7 @@ def edit_season(request: Request, conn: Conn, title_id: int, season: int) -> Res
 
 
 @router.post("/titles/{title_id}/seasons/{season}/details")
-async def save_season_details(
-    request: Request, conn: Conn, title_id: int, season: int
-) -> Response:
+async def save_season_details(request: Request, conn: Conn, title_id: int, season: int) -> Response:
     title = require_title(conn, title_id)
     form = await request.form()
     episodes = require_season(conn, title_id, season)
@@ -910,9 +899,7 @@ def render_platforms(
         "form": form or {},
         "errors": errors or [],
     }
-    return templates.TemplateResponse(
-        request, "platforms.html", context, status_code=status_code
-    )
+    return templates.TemplateResponse(request, "platforms.html", context, status_code=status_code)
 
 
 def render_platform(
@@ -1120,9 +1107,7 @@ def render_influencer(
         "form": form or {},
         "errors": errors or [],
     }
-    return templates.TemplateResponse(
-        request, "influencer.html", context, status_code=status_code
-    )
+    return templates.TemplateResponse(request, "influencer.html", context, status_code=status_code)
 
 
 @router.get("/influencers/{influencer_id}", response_class=HTMLResponse)
@@ -1216,8 +1201,9 @@ def render_collage(
     items = influencers.collage_items(conn, collage["id"])
     links = [(item["id"], item["url"]) for item in items if item["kind"] == "link"]
     warnings = {
-        item_id: influencers.link_warnings(url, [other for other_id, other in links
-                                                 if other_id != item_id])
+        item_id: influencers.link_warnings(
+            url, [other for other_id, other in links if other_id != item_id]
+        )
         for item_id, url in links
     }
     context = {
@@ -1259,8 +1245,14 @@ def update_collage(
     name, description, errors = parse_collage(name, description)
     if errors:
         return render_collage(
-            request, conn, influencer, collage,
-            form=form, errors=errors, adding="collage", status_code=422,
+            request,
+            conn,
+            influencer,
+            collage,
+            form=form,
+            errors=errors,
+            adding="collage",
+            status_code=422,
         )
     try:
         with conn:
@@ -1268,8 +1260,14 @@ def update_collage(
     except influencers.DuplicateCollageError:
         errors = [f"{influencer['name']} already has a collage called {name}."]
         return render_collage(
-            request, conn, influencer, collage,
-            form=form, errors=errors, adding="collage", status_code=409,
+            request,
+            conn,
+            influencer,
+            collage,
+            form=form,
+            errors=errors,
+            adding="collage",
+            status_code=409,
         )
     return redirect(collage_url(influencer_id, collage_id))
 
@@ -1315,8 +1313,14 @@ async def add_collage_item(
             errors.append("Image: pick a picture to add")
     if errors:
         return render_collage(
-            request, conn, influencer, collage,
-            form=values, errors=errors, adding=kind, status_code=422,
+            request,
+            conn,
+            influencer,
+            collage,
+            form=values,
+            errors=errors,
+            adding=kind,
+            status_code=422,
         )
     with conn:
         if picture:
@@ -1340,8 +1344,12 @@ def update_collage_item(
         text = influencers.check_text(text, "text", required=item["kind"] == "note")
     except ValueError as error:
         return render_collage(
-            request, conn, influencer, collage,
-            errors=[f"Editing an item: {error}"], status_code=422,
+            request,
+            conn,
+            influencer,
+            collage,
+            errors=[f"Editing an item: {error}"],
+            status_code=422,
         )
     with conn:
         influencers.update_item_text(conn, item_id, text)

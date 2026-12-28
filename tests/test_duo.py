@@ -159,8 +159,7 @@ def test_owned_games_are_split_by_multiplayer(conn):
     )
     add(conn, game("Mine only"), ownership=Ownership.OWNED)
     theirs = [
-        {"kind": "game", "name": name, "ownership": "owned"}
-        for name in ("Party", "Solo", "Paused")
+        {"kind": "game", "name": name, "ownership": "owned"} for name in ("Party", "Solo", "Paused")
     ]
     assert names(conn, "Multiplayer games you both own", *theirs) == ["Party", "Paused"]
     assert names(conn, "Other games you both own", *theirs) == ["Solo"]
