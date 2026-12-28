@@ -113,6 +113,11 @@
         <button class="primary">Import file</button>
       </form>
     </div>
+    <div class="card data-card data-card-wide">
+      <h3>💾 Full backup</h3>
+      <p class="muted">Everything in one zip: your whole library, with its notes, plans, influencers and pictures, and the files and images in <code>info/</code>. plasma also saves one when it closes, for each of the last {{ backups_kept }} days you used it, in <code>local/backups/</code>. To go back to a backup, close plasma and unzip it in the <code>plasma</code> folder, replacing the files there.</p>
+      <a class="button" href="/data/backup">Download a backup</a>
+    </div>
   </div>
 </section>
 {% endblock %}

@@ -758,6 +758,7 @@ button.episode.watched { background: var(--plasma) border-box; border-color: tra
 .data-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 @media (max-width: 480px) { .data-grid { grid-template-columns: minmax(0, 1fr); } }
 .data-card { display: flex; flex-direction: column; align-items: flex-start; }
+.data-card-wide { grid-column: 1 / -1; }
 .data-card h3 { margin: 0; }
 .data-card p { flex: 1; }
 .data-card .data-load { width: 100%; margin-bottom: 0; }

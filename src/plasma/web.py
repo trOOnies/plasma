@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import http.client
 import json
+import logging
 import mimetypes
 import multiprocessing
 import os
@@ -11,11 +12,13 @@ import signal
 import socket
 import sqlite3
 import sys
+import tempfile
 import threading
 import time
 import urllib.request
 import webbrowser
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import AsyncIterator, Callable, Iterator, Mapping, Sequence
+from contextlib import asynccontextmanager
 from datetime import date
 from math import ceil
 from pathlib import Path
@@ -33,7 +36,8 @@ from starlette.background import BackgroundTask
 from starlette.datastructures import UploadFile as StarletteUploadFile
 
 from plasma import duo, influencers, library, watch_data
-from plasma.db import connect
+from plasma.backup import BACKUPS_KEPT, daily_backup, file_name, write_backup
+from plasma.db import connect, default_path
 from plasma.importer import (
     IMAGE_FOLDERS,
     IMAGES_FOLDER,
@@ -103,6 +107,8 @@ def static_url(name: str) -> str:
 templates.env.globals["static_url"] = static_url
 
 THEMES = ("dark", "light")
+
+logger = logging.getLogger("uvicorn.error")  # shown in the window plasma runs in
 
 
 def saved_theme(conn: sqlite3.Connection) -> str | None:
@@ -1504,6 +1510,7 @@ def render_data(
         "duo_errors": duo_errors or [],
         "load_errors": load_errors or [],
         "loaded": loaded,
+        "backups_kept": BACKUPS_KEPT,
     }
     return templates.TemplateResponse(request, "duo.html", context, status_code=status_code)
 
@@ -1530,6 +1537,30 @@ def export_data(conn: Conn) -> Response:
             "Content-Disposition": f'attachment; filename="{filename}"',
             "Cache-Control": "no-store",
         },
+    )
+
+
+def database_path(app: FastAPI) -> Path:
+    return Path(app.state.db_path or default_path())
+
+
+@router.get("/data/backup")
+def download_backup(request: Request) -> Response:
+    """Everything in one zip, as it is right now. See plasma.backup for how to go back to it."""
+    app = request.app
+    handle, name = tempfile.mkstemp(prefix="plasma-backup-", suffix=".zip")
+    os.close(handle)
+    try:
+        write_backup(database_path(app), app.state.info_dir, Path(name))
+    except BaseException:
+        os.unlink(name)
+        raise
+    return FileResponse(
+        name,
+        media_type="application/zip",
+        filename=file_name(date.today()),
+        headers={"Cache-Control": "no-store"},
+        background=BackgroundTask(os.unlink, name),  # once it has been sent
     )
 
 
@@ -1603,9 +1634,22 @@ def exit_app(request: Request) -> Response:
     return templates.TemplateResponse(request, "goodbye.html", {"logo": logo}, background=task)
 
 
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """On closing, save the backup of today."""
+    yield
+    database = database_path(app)
+    try:
+        if database.is_file():
+            daily_backup(database, app.state.info_dir, date.today())
+    except (OSError, ValueError, sqlite3.Error):  # e.g. a full disk: plasma still has to close
+        logger.exception("plasma couldn't write today's backup")
+
+
 def create_app(db_path: Path | str | None = None, info_dir: Path = INFO_DIR) -> FastAPI:
-    app = FastAPI(title="Plasma")
+    app = FastAPI(title="Plasma", lifespan=lifespan)
     app.state.db_path = db_path
+    app.state.info_dir = info_dir
     app.state.images_dir = info_dir / IMAGES_FOLDER
     app.mount("/static", StaticFiles(directory=PACKAGE_DIR / "static"), name="static")
     app.include_router(router)
