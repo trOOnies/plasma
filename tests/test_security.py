@@ -67,3 +67,14 @@ def test_links_from_other_sites_open_but_frames_and_images_do_not(client):
     assert client.get("/help", headers=FORM | {"Sec-Fetch-Dest": "iframe"}).status_code == 403
     image = {"Sec-Fetch-Site": "cross-site", "Sec-Fetch-Mode": "no-cors", "Sec-Fetch-Dest": "image"}
     assert client.get("/help", headers=image).status_code == 403
+
+
+@pytest.mark.parametrize("path", ["/help", "/static/style.css", "/openapi.json", "/docs", "/nope"])
+@pytest.mark.parametrize(
+    "headers",
+    [{}, {"Host": "evil.example"}, FORM | {"Sec-Fetch-Dest": "iframe"}],  # answered, 400, 403
+)
+def test_no_other_site_can_frame_it(client, path, headers):
+    response = client.get(path, headers=headers)
+    assert response.headers["X-Frame-Options"] == "DENY"
+    assert response.headers["Content-Security-Policy"] == "frame-ancestors 'none'"

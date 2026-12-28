@@ -1677,7 +1677,7 @@ def create_app(db_path: Path | str | None = None, info_dir: Path = INFO_DIR) -> 
 def local_host(host: str) -> str:
     """The host to reach plasma at from this computer: itself when bound to every address."""
     host = host.strip("[]")
-    return "127.0.0.1" if host in ("", "0.0.0.0", "::") else host
+    return {"0.0.0.0": "127.0.0.1", "": "127.0.0.1", "::": "::1"}.get(host, host)
 
 
 def browser_url(host: str, port: int) -> str:

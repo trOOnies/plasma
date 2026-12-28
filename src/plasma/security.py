@@ -7,7 +7,9 @@ computer. A page from anywhere else can still make your browser send requests he
   site's own domain at 127.0.0.1 to read and change your data, and that domain is the host its
   requests carry;
 - requests that another site starts (a form, an image, a script's) are refused. Following a
-  plain link here still works.
+  plain link here still works;
+- every response tells the browser not to show it in a frame, which also holds where browsers
+  don't say who started a request (see ``from_another_site``).
 """
 
 import os
@@ -26,6 +28,8 @@ ALLOWED_HOSTS_ENV = "PLASMA_ALLOWED_HOSTS"
 LOCAL_HOSTS = ("localhost", "127.0.0.1", "::1")  # names that only ever mean this computer
 WILDCARD_BINDS = ("", "0.0.0.0", "::")  # "every address" when bound to: not names to allow
 SAFE_METHODS = ("GET", "HEAD", "OPTIONS")
+# On every response, refusals too: no other site may show the app in a frame.
+NO_FRAMES = {"X-Frame-Options": "DENY", "Content-Security-Policy": "frame-ancestors 'none'"}
 
 
 def allowed_hosts() -> frozenset[str]:
@@ -69,19 +73,23 @@ def from_another_site(method: str, headers: Mapping[str, str]) -> bool:
 
 
 def keep_other_sites_out(app: FastAPI) -> None:
-    """Refuse those requests. Add it after any other middleware, so that it runs first."""
+    """Refuse those requests, and to be framed. Add it after any other middleware, so that it
+    runs first."""
     allowed = allowed_hosts()
 
     @app.middleware("http")
     async def guard(request: Request, call_next: Callable) -> Response:
         if not host_allowed(request.headers.get("host", ""), allowed):
-            return PlainTextResponse(
+            response = PlainTextResponse(
                 "plasma only answers to this computer's own names (like localhost). "
                 f"To reach it by another name, add it to {ALLOWED_HOSTS_ENV}.",
                 status_code=400,
             )
-        if from_another_site(request.method, request.headers):
-            return PlainTextResponse(
+        elif from_another_site(request.method, request.headers):
+            response = PlainTextResponse(
                 "plasma doesn't take requests started by other web sites.", status_code=403
             )
-        return await call_next(request)
+        else:
+            response = await call_next(request)
+        response.headers.update(NO_FRAMES)
+        return response
