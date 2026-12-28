@@ -1,24 +1,19 @@
-# Use the tools in .venv when it exists, so it doesn't have to be activated first.
-ifneq ($(wildcard .venv/bin/python),)
-export PATH := $(CURDIR)/.venv/bin:$(PATH)
-endif
-
 .PHONY: help
 default: help
 
 help: ## Display this help screen
 	@grep -hE '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-20s\033[0m %s\n", $$1, $$2}'
-install: ## Install dependencies
-	python -m pip install -e ".[dev]"
+install: ## Install dependencies (needs uv: https://docs.astral.sh/uv/)
+	uv sync
 build: ## Build the library version
-	python -m build
+	uv build
 serve: ## Run the web app on http://127.0.0.1:8000
-	python -m plasma.web --reload
+	uv run python -m plasma.web --reload
 seed: ## Fill the local library with demo data
-	python -m plasma.seed
+	uv run python -m plasma.seed
 import: ## Import movies and shows from info/
-	python -m plasma.importer info
+	uv run python -m plasma.importer info
 test: ## Run the test suite
-	python -m pytest --cov
+	uv run pytest --cov
 lint: ## Apply the linter
-	ruff check --fix
+	uv run ruff check --fix

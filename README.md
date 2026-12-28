@@ -57,14 +57,14 @@ Leave the black window open while you use plasma: the door button in the top rig
 
 ### Linux (and WSL)
 
+You need [uv](https://docs.astral.sh/uv/). It installs the right Python for you.
+
 ```sh
-python3 -m venv .venv
-source .venv/bin/activate
-make install
+make install  # uv sync
 make serve    # Run the app on http://127.0.0.1:8000
 ```
 
-Or without `make`: `plasma` (options: `--open` to open it in the browser, `--reload`, `--host`, `--port`).
+Or without `make`: `uv run plasma` (options: `--open` to open it in the browser, `--reload`, `--host`, `--port`).
 
 | Command | What it does |
 | --- | --- |
