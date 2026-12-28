@@ -73,6 +73,8 @@ Or without `make`: `uv run plasma` (options: `--open` to open it in the browser,
 | `make seed` | Fill the library with demo data from `src/plasma/demo.yaml` |
 | `make test` | Run the pytest suite with coverage |
 | `make lint` | Run ruff and apply its fixes |
+| `make format` | Format the code with ruff |
+| `make check` | Lint, format check and tests, without changing files |
 | `make build` | Build the package |
 
 To stop the server, click the door button in the top right corner of the app, or press Ctrl+C.
@@ -87,7 +89,7 @@ Windows also sees what runs in WSL: if the WSL copy is already running on the sa
 
 ### Tests
 
-GitHub Actions runs the tests and ruff on Linux and Windows, with Python 3.10 and 3.13 (`.github/workflows/tests.yml`). The `.bat` files are checked out with Windows line endings, which `cmd` needs, whatever the system (`.gitattributes`).
+GitHub Actions runs the tests, the linter and the format check on Linux and Windows, with Python 3.10 and 3.13 (`.github/workflows/tests.yml`). The `.bat` files are checked out with Windows line endings, which `cmd` needs, whatever the system (`.gitattributes`).
 
 ## Your data
 
@@ -266,3 +268,7 @@ A repeat import does these things and nothing else:
 - Sets the `image`, replacing any previous one. Images can only be set from `info/`.
 
 To rebuild everything from `info/`, delete `local/plasma.db` and import again. This discards all progress recorded in the web UI, and brings back everything you removed there.
+
+## License
+
+plasma is free software under the [GNU General Public License v3.0](LICENSE) or any later version.

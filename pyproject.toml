@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,6 +7,8 @@ name = "plasma"
 version = "0.1.0"
 description = "Personal tracker for TV shows, movies and games"
 readme = "README.md"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
 requires-python = ">=3.10"
 dependencies = [
     "fastapi>=0.110",
@@ -42,10 +44,16 @@ source = ["plasma"]
 
 [tool.ruff]
 line-length = 100
+target-version = "py310"
 src = ["src", "tests"]
 
+# The same rules in every project app.
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B"]
-
-[tool.ruff.lint.flake8-bugbear]
-extend-immutable-calls = ["fastapi.Depends", "fastapi.File", "fastapi.Form", "fastapi.Query"]
+select = ["E", "W", "F", "I", "B", "UP", "SIM", "C4", "RUF"]
+ignore = [
+    "B008",  # FastAPI's Depends(), Query()... belong in argument defaults
+    # Characters like × and … are meant, in strings, docstrings and comments
+    "RUF001",
+    "RUF002",
+    "RUF003",
+]

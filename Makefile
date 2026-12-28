@@ -17,3 +17,7 @@ test: ## Run the test suite
 	uv run pytest --cov
 lint: ## Apply the linter
 	uv run ruff check --fix
+format: ## Format the code
+	uv run ruff format
+check: ## Lint, format check and tests (no changes made)
+	uv run ruff check && uv run ruff format --check && uv run pytest
