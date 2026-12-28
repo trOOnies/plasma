@@ -963,7 +963,15 @@ def test_exit_button_is_on_every_page(client):
 def test_exit_button_asks_for_confirmation_first(client):
     page = client.get("/").text
     assert '<dialog class="exit-dialog app-dialog" closedby="any"' in page
-    assert 'value="exit"' in page and 'value="cancel"' in page
+    assert 'value="exit"' in page and 'value="cancel" autofocus' in page
+
+
+def test_the_keyboard_can_skip_the_header(client):
+    for path in ("/", "/titles?kind=show"):
+        page = client.get(path).text
+        skip = page.index('<a class="skip-link" href="#main">Skip to content</a>')
+        assert skip < page.index("<header")
+        assert '<main id="main" tabindex="-1"' in page
 
 
 def test_deleting_asks_in_a_dialog_not_an_inline_script(client, conn):
