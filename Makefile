@@ -7,7 +7,7 @@ install: ## Install dependencies (needs uv: https://docs.astral.sh/uv/)
 	uv sync
 build: ## Build the library version
 	uv build
-serve: ## Run the web app on http://127.0.0.1:8000
+serve: ## Run the web app on http://127.0.0.1:8003
 	uv run python -m plasma.web --reload
 seed: ## Fill the local library with demo data
 	uv run python -m plasma.seed

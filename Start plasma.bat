@@ -2,7 +2,7 @@
 rem Start plasma: double-click this file. The first time, it also installs plasma
 rem (a minute or so). It then opens plasma in the browser. Leave this window open while
 rem you use plasma: the door button, at the top right, stops it and closes the window.
-rem Anything after the name is passed on, e.g. "Start plasma.bat" --port 8001
+rem Anything after the name is passed on, e.g. "Start plasma.bat" --port 8103
 setlocal
 title plasma
 cd /d "%~dp0" 2>nul

@@ -51,7 +51,7 @@ Leave the black window open while you use plasma: the door button in the top rig
 - **Next time**, just double-click `Start plasma.bat`. For a shortcut on the desktop, right-click it and pick *Send to* > *Desktop (create shortcut)*.
 - **To add many titles at once**, list them in the [files in `info/`](#files-in-info), then double-click **`Import into plasma.bat`**.
 - **To update**, close plasma and double-click **`Update plasma.bat`**.
-- **If another program uses its port**, `Start plasma.bat` says so: start it from PowerShell, in the `plasma` folder, with `& '.\Start plasma.bat' --port 8001`.
+- **If another program uses its port**, `Start plasma.bat` says so: start it from PowerShell, in the `plasma` folder, with `& '.\Start plasma.bat' --port 8103`.
 - **To look around with demo data**, run `.venv\Scripts\python -m plasma.seed` in the `plasma` folder, after the first start. It adds the demo titles to your library, so do it before adding your own. To go back to an empty library, close plasma and delete `local\plasma.db`.
 - **Your data** is in the `local` and `info` folders inside `plasma`. Updates don't touch them, but **deleting the `plasma` folder deletes your data**: download a [backup](#backups) now and then, and keep it somewhere else.
 
@@ -61,7 +61,7 @@ You need [uv](https://docs.astral.sh/uv/). It installs the right Python for you.
 
 ```sh
 make install  # uv sync
-make serve    # Run the app on http://127.0.0.1:8000
+make serve    # Run the app on http://127.0.0.1:8003
 ```
 
 Or without `make`: `uv run plasma` (options: `--open` to open it in the browser, `--reload`, `--host`, `--port`).
