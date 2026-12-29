@@ -32,3 +32,20 @@ confirmDialog.addEventListener("close", () => {
   pending.confirmed = true;
   pending.form.requestSubmit(pending.submitter);
 });
+
+// closedby="any" (a click outside closes the dialog) for browsers without it (Safari). The press
+// has to start outside too, so selecting text past the edge doesn't close it.
+if (!("closedBy" in HTMLDialogElement.prototype)) {
+  const outside = (event) => {
+    const dialog = event.target;
+    if (!(dialog instanceof HTMLDialogElement) || dialog.getAttribute("closedby") !== "any") return false;
+    const box = dialog.getBoundingClientRect(); // a click on the backdrop targets the dialog too
+    return event.clientX < box.left || event.clientX > box.right
+      || event.clientY < box.top || event.clientY > box.bottom;
+  };
+  let pressedOutside = false;
+  document.addEventListener("pointerdown", (event) => { pressedOutside = outside(event); });
+  document.addEventListener("click", (event) => {
+    if (pressedOutside && outside(event)) event.target.close();
+  });
+}

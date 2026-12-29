@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import http.client
 import json
+import logging
 import mimetypes
 import multiprocessing
 import os
@@ -11,6 +12,7 @@ import signal
 import socket
 import sqlite3
 import sys
+import tempfile
 import threading
 import time
 import urllib.request
@@ -34,7 +36,7 @@ from starlette.background import BackgroundTask
 from starlette.datastructures import UploadFile as StarletteUploadFile
 
 from plasma import duo, influencers, library, watch_data
-from plasma.daily_backup import back_up_on_closing, back_up_on_starting
+from plasma.backup import BACKUPS_KEPT, daily_backup, file_name, write_backup
 from plasma.db import connect, default_path
 from plasma.importer import (
     IMAGE_FOLDERS,
@@ -105,6 +107,8 @@ def static_url(name: str) -> str:
 templates.env.globals["static_url"] = static_url
 
 THEMES = ("dark", "light")
+
+logger = logging.getLogger("uvicorn.error")  # shown in the window plasma runs in
 
 
 def saved_theme(conn: sqlite3.Connection) -> str | None:
@@ -1514,6 +1518,7 @@ def render_data(
         "duo_errors": duo_errors or [],
         "load_errors": load_errors or [],
         "loaded": loaded,
+        "backups_kept": BACKUPS_KEPT,
     }
     return templates.TemplateResponse(request, "duo.html", context, status_code=status_code)
 
@@ -1540,6 +1545,30 @@ def export_data(conn: Conn) -> Response:
             "Content-Disposition": f'attachment; filename="{filename}"',
             "Cache-Control": "no-store",
         },
+    )
+
+
+def database_path(app: FastAPI) -> Path:
+    return Path(app.state.db_path or default_path())
+
+
+@router.get("/data/backup")
+def download_backup(request: Request) -> Response:
+    """Everything in one zip, as it is right now. See plasma.backup for how to go back to it."""
+    app = request.app
+    handle, name = tempfile.mkstemp(prefix="plasma-backup-", suffix=".zip")
+    os.close(handle)
+    try:
+        write_backup(database_path(app), app.state.info_dir, Path(name))
+    except BaseException:
+        os.unlink(name)
+        raise
+    return FileResponse(
+        name,
+        media_type="application/zip",
+        filename=file_name(date.today()),
+        headers={"Cache-Control": "no-store"},
+        background=BackgroundTask(os.unlink, name),  # once it has been sent
     )
 
 
@@ -1613,16 +1642,22 @@ def exit_app(request: Request) -> Response:
     return templates.TemplateResponse(request, "goodbye.html", {"logo": logo}, background=task)
 
 
-def create_app(db_path: Path | str | None = None, info_dir: Path = INFO_DIR) -> FastAPI:
-    @asynccontextmanager
-    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        database = Path(db_path) if db_path else default_path()
-        back_up_on_starting(database)  # before the first request upgrades it, if needed
-        yield
-        back_up_on_closing(database)
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """On closing, save the backup of today."""
+    yield
+    database = database_path(app)
+    try:
+        if database.is_file():
+            daily_backup(database, app.state.info_dir, date.today())
+    except (OSError, ValueError, sqlite3.Error):  # e.g. a full disk: plasma still has to close
+        logger.exception("plasma couldn't write today's backup")
 
+
+def create_app(db_path: Path | str | None = None, info_dir: Path = INFO_DIR) -> FastAPI:
     app = FastAPI(title="Plasma", lifespan=lifespan)
     app.state.db_path = db_path
+    app.state.info_dir = info_dir
     app.state.images_dir = info_dir / IMAGES_FOLDER
     app.mount("/static", StaticFiles(directory=PACKAGE_DIR / "static"), name="static")
     app.include_router(router)
@@ -1650,7 +1685,7 @@ def create_app(db_path: Path | str | None = None, info_dir: Path = INFO_DIR) -> 
 def local_host(host: str) -> str:
     """The host to reach plasma at from this computer: itself when bound to every address."""
     host = host.strip("[]")
-    return "127.0.0.1" if host in ("", "0.0.0.0", "::") else host
+    return {"0.0.0.0": "127.0.0.1", "": "127.0.0.1", "::": "::1"}.get(host, host)
 
 
 def browser_url(host: str, port: int) -> str:

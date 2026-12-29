@@ -14,6 +14,7 @@
   <script src="{{ static_url('theme.js') }}" defer></script>
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header">
     <a class="brand" href="/"><img src="/static/plasma.svg" alt="" width="26" height="26">plasma</a>
     <nav>
@@ -51,8 +52,8 @@
     <h2 id="exit-dialog-title">Exit plasma?</h2>
     <p>This stops plasma and closes the page. Your changes are saved.</p>
     <form method="dialog">
-      <button value="cancel">Cancel</button>
-      <button class="primary" value="exit" autofocus>Exit</button>
+      <button value="cancel" autofocus>Cancel</button>
+      <button class="primary" value="exit">Exit</button>
     </form>
   </dialog>
   {# Shown by confirm.js before a form with data-confirm is sent. #}
@@ -64,7 +65,7 @@
       <button class="danger" value="confirm"></button>
     </form>
   </dialog>
-  <main{% block main_class %}{% endblock %}>
+  <main id="main" tabindex="-1"{% block main_class %}{% endblock %}>
     {% block content %}{% endblock %}
   </main>
   <footer class="site-footer">

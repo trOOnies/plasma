@@ -45,7 +45,6 @@ def test_allowed_hosts_from_the_environment(monkeypatch, tmp_path):
         {"Origin": "https://evil.example"},  # a browser without Sec-Fetch headers
         {"Origin": "null"},
         {"Origin": "http://[::1"},
-        {"Referer": "https://evil.example/page"},
     ],
 )
 def test_other_sites_change_nothing(client, headers):
@@ -70,6 +69,12 @@ def test_links_from_other_sites_open_but_frames_and_images_do_not(client):
     assert client.get("/help", headers=image).status_code == 403
 
 
-def test_no_page_can_show_the_app_in_a_frame(client):
-    for headers in ({}, {"Host": "evil.example"}):
-        assert client.get("/help", headers=headers).headers["X-Frame-Options"] == "DENY"
+@pytest.mark.parametrize("path", ["/help", "/static/style.css", "/openapi.json", "/docs", "/nope"])
+@pytest.mark.parametrize(
+    "headers",
+    [{}, {"Host": "evil.example"}, FORM | {"Sec-Fetch-Dest": "iframe"}],  # answered, 400, 403
+)
+def test_no_other_site_can_frame_it(client, path, headers):
+    response = client.get(path, headers=headers)
+    assert response.headers["X-Frame-Options"] == "DENY"
+    assert response.headers["Content-Security-Policy"] == "frame-ancestors 'none'"

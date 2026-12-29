@@ -1,3 +1,4 @@
+import contextlib
 import sqlite3
 
 from plasma import library
@@ -228,10 +229,8 @@ def test_upgrade_only_runs_once(db_path):
 def test_failed_upgrade_leaves_the_database_untouched(db_path, monkeypatch):
     old_database(db_path)
     monkeypatch.setattr("plasma.db.COPIED_COLUMNS", "id, no_such_column")
-    try:
+    with contextlib.suppress(sqlite3.OperationalError):
         connect(db_path)
-    except sqlite3.OperationalError:
-        pass
     monkeypatch.undo()
 
     conn = sqlite3.connect(db_path)

@@ -18,6 +18,7 @@ Personal tracker for TV shows, movies, games and the influencers you follow. A F
 - Browse the Shows, Movies and Games tabs as a grid of images. Mark favorites, which go to the top of their tab, and show an image on each title's and platform's page.
 - Load your titles from YAML files in `info/`.
 - Export your watch statuses and ratings to a small file, and import such a file on any machine.
+- Back up everything, images included: a zip to download, and one saved each day you use it.
 - Compare with someone else's file on the Duo tab, to see what you could watch or play together.
 - Follow content creators on the Influencers tab, with a profile picture, website and social media profiles, and make collages of notes, links, YouTube and TikTok videos and images about each one.
 
@@ -52,18 +53,18 @@ Leave the black window open while you use plasma: the door button in the top rig
 - **To update**, close plasma and double-click **`Update plasma.bat`**.
 - **If another program uses its port**, `Start plasma.bat` says so: start it from PowerShell, in the `plasma` folder, with `& '.\Start plasma.bat' --port 8103`.
 - **To look around with demo data**, run `.venv\Scripts\python -m plasma.seed` in the `plasma` folder, after the first start. It adds the demo titles to your library, so do it before adding your own. To go back to an empty library, close plasma and delete `local\plasma.db`.
-- **Your data** is in the `local` and `info` folders inside `plasma`. Updates don't touch them, but **deleting the `plasma` folder deletes your data**: copy both somewhere safe now and then, with plasma closed.
+- **Your data** is in the `local` and `info` folders inside `plasma`. Updates don't touch them, but **deleting the `plasma` folder deletes your data**: download a [backup](#backups) now and then, and keep it somewhere else.
 
 ### Linux (and WSL)
 
+You need [uv](https://docs.astral.sh/uv/). It installs the right Python for you.
+
 ```sh
-python3 -m venv .venv
-source .venv/bin/activate
-make install
+make install  # uv sync
 make serve    # Run the app on http://127.0.0.1:8003
 ```
 
-Or without `make`: `plasma` (options: `--open` to open it in the browser, `--reload`, `--host`, `--port`).
+Or without `make`: `uv run plasma` (options: `--open` to open it in the browser, `--reload`, `--host`, `--port`).
 
 | Command | What it does |
 | --- | --- |
@@ -72,6 +73,8 @@ Or without `make`: `plasma` (options: `--open` to open it in the browser, `--rel
 | `make seed` | Fill the library with demo data from `src/plasma/demo.yaml` |
 | `make test` | Run the pytest suite with coverage |
 | `make lint` | Run ruff and apply its fixes |
+| `make format` | Format the code with ruff |
+| `make check` | Lint, format check and tests, without changing files |
 | `make build` | Build the package |
 
 To stop the server, click the door button in the top right corner of the app, or press Ctrl+C.
@@ -86,7 +89,7 @@ Windows also sees what runs in WSL: if the WSL copy is already running on the sa
 
 ### Tests
 
-GitHub Actions runs the tests and ruff on Linux and Windows, with Python 3.10 and 3.13 (`.github/workflows/tests.yml`). The `.bat` files are checked out with Windows line endings, which `cmd` needs, whatever the system (`.gitattributes`).
+GitHub Actions runs the tests, the linter and the format check on Linux and Windows, with Python 3.10 and 3.13 (`.github/workflows/tests.yml`). The `.bat` files are checked out with Windows line endings, which `cmd` needs, whatever the system (`.gitattributes`).
 
 ## Your data
 
@@ -94,7 +97,15 @@ Both of these folders are gitignored:
 
 - `info/` holds your input files.
 - `local/plasma.db` is the database. Set `PLASMA_DB` to keep it somewhere else.
-- `local/backups/` has a copy of the database for each of the last 14 days you used plasma (`plasma-YYYY-MM-DD.db`), written when it first starts that day and again when it closes. Leave with the door button or Ctrl+C: closing the window instead may leave that day's copy without what you did since the start. The copies don't have the images of `info/`, and they are on the same disk, so keep a copy of both folders somewhere else too. To go back to one, close plasma and put it in place of `plasma.db`.
+
+### Backups
+
+A backup is a zip with everything: the database, as `local/plasma.db`, and all of `info/`, images included. There are two ways to get one:
+
+- **Download a backup**, at the bottom of the Duo tab, whenever you want.
+- When it closes, plasma saves one in `backups/`, next to the database, as `plasma-<date>.zip`. There's one for each day, and the last 14 are kept. Closing plasma's window instead of using the door button skips it.
+
+To go back to a backup, close plasma and unzip it in the `plasma` folder, replacing the files there. If you use `PLASMA_DB`, put the zip's `local/plasma.db` in its place. Files you've added to `info/` since then stay.
 
 ### Watch data files
 
@@ -257,3 +268,7 @@ A repeat import does these things and nothing else:
 - Sets the `image`, replacing any previous one. Images can only be set from `info/`.
 
 To rebuild everything from `info/`, delete `local/plasma.db` and import again. This discards all progress recorded in the web UI, and brings back everything you removed there.
+
+## License
+
+plasma is free software under the [GNU General Public License v3.0](LICENSE) or any later version.
